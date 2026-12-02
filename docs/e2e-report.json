@@ -1,0 +1,21 @@
+{
+  "url": "https://tcg-yugioh.web.app",
+  "browser": "Edge headless",
+  "flows": [
+    "PT/EN",
+    "catalog search",
+    "favorites",
+    "card detail and summary",
+    "WebGL canvas",
+    "deck editor",
+    "duplicate",
+    "remove",
+    "reload persistence",
+    "YDK export/import",
+    "reduced motion",
+    "guide",
+    "empty state",
+    "390px responsive"
+  ],
+  "javascriptErrors": []
+}

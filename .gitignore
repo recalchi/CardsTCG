@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*-debug.log
+.firebase/
+coverage/
+test-results/
+audit-local.json
+docs/test-export.ydk
+.signing/
+*.apk
+*.aab
+android/app/google-services.json
+android/local.properties

@@ -1,0 +1,12 @@
+{
+  "appId": "com.yugiohtcg",
+  "appName": "Duel Atlas",
+  "webDir": "dist",
+  "backgroundColor": "#101020",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

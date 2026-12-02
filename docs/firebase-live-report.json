@@ -1,0 +1,8 @@
+{
+  "project": "tcg-yugioh",
+  "date": "2026-12-01",
+  "anonymousAuth": true,
+  "saveAndRetrieve": true,
+  "crossUserAccessDenied": true,
+  "googleInteractiveLogin": "not exercised; requires user account interaction"
+}
