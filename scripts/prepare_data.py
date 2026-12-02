@@ -11,5 +11,6 @@ d=json.loads((root/'recuperado/chaos-ra.json').read_text(encoding='utf-8'))
 def expand(a):return [byname[n]['id'] for n,q,*_ in a for i in range(q)]
 decks=[{'id':'chaos-ra','name':'Chaos Rá — Império das Trevas','format':'casual','main':expand([x for a in d['sections'].values() for x in a]),'extra':expand(d['extras']),'side':expand(d['reserves'])}]
 for i,(n,d) in enumerate(json.loads((root/'recuperado/cinco-decks.json').read_text(encoding='utf-8')).items()):decks.append({'id':f'classic-{i}','name':n,'format':'casual','main':expand([[c['name'],c['qty']] for c in d['cards']]),'extra':[],'side':expand([[n,1] for n in d['reserves']])})
-save('decks.json',decks)
-print('Prepared',len(cards),'cards and',len(decks),'decks')
+private=root/'CardsTCG/.catalog-cache';private.mkdir(exist_ok=True)
+(private/'personal-decks-backup.json').write_text(json.dumps(decks,ensure_ascii=False),encoding='utf-8')
+print('Prepared',len(cards),'cards; personal recovery decks saved outside public assets')

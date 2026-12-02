@@ -13,3 +13,8 @@ docs/test-export.ydk
 *.aab
 android/app/google-services.json
 android/local.properties
+
+.catalog-cache/
+
+__pycache__/
+*.pyc

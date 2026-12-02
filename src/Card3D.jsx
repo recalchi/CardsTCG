@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-export default function Card3D({ src, reduceMotion, label }) {
+export default function Card3D({ src, reduceMotion, label, lang = "pt" }) {
   const host = useRef(null),
+    flip = useRef(null),
+    [flipped, setFlipped] = useState(false),
     [failed, setFailed] = useState(false);
   useEffect(() => {
     let renderer,
@@ -12,6 +14,8 @@ export default function Card3D({ src, reduceMotion, label }) {
       texture;
     const el = host.current;
     if (!el) return;
+    setFailed(false);
+    setFlipped(false);
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -40,17 +44,41 @@ export default function Card3D({ src, reduceMotion, label }) {
       const ctx = backCanvas.getContext("2d");
       ctx.fillStyle = "#101020";
       ctx.fillRect(0, 0, 420, 614);
-      ctx.strokeStyle = "#c7ff36";
-      ctx.lineWidth = 4;
-      for (let n = 0; n < 6; n++) {
-        ctx.strokeRect(24 + n * 13, 24 + n * 13, 372 - n * 26, 566 - n * 26);
-      }
-      ctx.fillStyle = "#c7ff36";
-      ctx.textAlign = "center";
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillText("DUEL ATLAS", 210, 310);
       const backTexture = new THREE.CanvasTexture(backCanvas);
       backTexture.colorSpace = THREE.SRGBColorSpace;
+      const backing = new Image(),
+        logo = new Image();
+      const paintBack = () => {
+        if (dead) return;
+        ctx.fillStyle = "#101020";
+        ctx.fillRect(0, 0, 420, 614);
+        if (backing.complete && backing.naturalWidth)
+          ctx.drawImage(backing, 0, 0, 420, 614);
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "left";
+        ctx.font = "bold 17px Arial";
+        ctx.shadowColor = "#000";
+        ctx.shadowBlur = 4;
+        ctx.fillText("KONAMI", 25, 37);
+        if (logo.complete && logo.naturalWidth)
+          ctx.drawImage(
+            logo,
+            245,
+            535,
+            150,
+            (150 * logo.naturalHeight) / logo.naturalWidth,
+          );
+        ctx.globalAlpha = 0.7;
+        ctx.font = "10px Arial";
+        ctx.fillText("DUEL ATLAS", 25, 591);
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        backTexture.needsUpdate = true;
+      };
+      backing.onload = paintBack;
+      logo.onload = paintBack;
+      backing.src = "/card-back.jpg";
+      logo.src = "/yugioh-logo.png";
       const front = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         roughness: 0.45,
@@ -72,6 +100,17 @@ export default function Card3D({ src, reduceMotion, label }) {
         back,
       ]);
       scene.add(mesh);
+      const sealGeometry = new THREE.PlaneGeometry(0.067, 0.067);
+      const sealMaterial = new THREE.MeshPhysicalMaterial({
+        color: 0xd7ba70,
+        metalness: 1,
+        roughness: 0.2,
+        iridescence: 1,
+        iridescenceIOR: 1.5,
+      });
+      const seal = new THREE.Mesh(sealGeometry, sealMaterial);
+      seal.position.set(0.965, -1.445, 0.019);
+      mesh.add(seal);
       mesh.rotation.y = -0.17;
       if (src)
         new THREE.TextureLoader().load(
@@ -100,6 +139,15 @@ export default function Card3D({ src, reduceMotion, label }) {
       controls.maxDistance = 10;
       controls.autoRotate = !reduceMotion;
       controls.autoRotateSpeed = 0.5;
+      let showingBack = false;
+      flip.current = () => {
+        showingBack = !showingBack;
+        controls.autoRotate = false;
+        camera.position.set(0, 0.1, showingBack ? -7 : 7);
+        camera.lookAt(0, 0, 0);
+        controls.update();
+        setFlipped(showingBack);
+      };
       const resize = () => {
         const w = el.clientWidth,
           h = el.clientHeight;
@@ -118,10 +166,15 @@ export default function Card3D({ src, reduceMotion, label }) {
       draw();
       return () => {
         dead = true;
+        flip.current = null;
         cancelAnimationFrame(frame);
         obs.disconnect();
         controls.dispose();
         geometry.dispose();
+        sealGeometry.dispose();
+        sealMaterial.dispose();
+        backing.onload = null;
+        logo.onload = null;
         edge.dispose();
         front.dispose();
         back.dispose();
@@ -143,6 +196,17 @@ export default function Card3D({ src, reduceMotion, label }) {
   }, [src, reduceMotion, label]);
   return (
     <div className="three-stage" ref={host}>
+      {!failed && (
+        <button className="flip-card" onClick={() => flip.current?.()}>
+          {lang === "pt"
+            ? flipped
+              ? "Ver frente"
+              : "Ver verso"
+            : flipped
+              ? "View front"
+              : "View back"}
+        </button>
+      )}
       {failed && (
         <div className="three-fallback">
           <img src={src} alt={label} />

@@ -1,0 +1,22 @@
+{
+  "url": "https://tcg-yugioh.web.app",
+  "artMode": "production hosting",
+  "flows": [
+    "empty initial collection",
+    "all catalog default",
+    "image decoding",
+    "PT/EN",
+    "Synchro/Xyz toggle",
+    "official Forbidden filter",
+    "ban overview",
+    "ritual links",
+    "WebGL front/back",
+    "summary",
+    "add/duplicate",
+    "YDK export/import",
+    "persistence",
+    "3 and 4 column mobile grid",
+    "legacy removal persists"
+  ],
+  "javascriptErrors": []
+}

@@ -15,7 +15,7 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.0.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.0.0-preview/DuelAtlas-1.0.0-debug.apk)
+[**Baixar APK Android 1.1.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.1.0-preview/DuelAtlas-1.1.0-debug.apk)
 
 </div>
 
@@ -23,7 +23,10 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 ## Recursos
 
-- **Catálogo bilíngue:** busca por nome PT/EN, ID exato e arquétipo; filtros por categoria, tipo e atributo; paginação e favoritos.
+- **Catálogo bilíngue:** listagem geral como início, busca PT/EN, ID exato e arquétipo. Sincro e Xyz incluídos na base, com opção de exibir (ocultos inicialmente).
+- **Grade ajustável:** detalhada, compacta e mini cartas, com até quatro colunas no celular.
+- **Banlist Konami:** filtro de proibidas, limitadas e semilimitadas; data e fonte visíveis; excesso de cópias destacado no Deck Overview.
+- **Relações navegáveis:** cartas citadas pelo nome nos efeitos, nos dois sentidos, incluindo magias e monstros de Ritual.
 - **Leitura em tela cheia:** texto da carta, explicação editorial e alertas sobre condições, custos e restrições.
 - **Objeto 3D real:** carta com espessura, frente, verso, iluminação e controle orbital por mouse ou toque. Three.js é carregado apenas ao abrir o modo 3D.
 - **Seleção de decks:** caixas em perspectiva CSS 3D, painéis diagonais, luz violeta e destaques verde-lima.
@@ -43,13 +46,13 @@ O resumo editorial é separado do texto da carta. As **41 cartas distintas do Ch
 
 ![Inspeção 3D](docs/screenshots/card-3d.png)
 
-Arraste para girar e use a roda ou pinça para aproximar. O verso é uma criação gráfica do aplicativo. Se WebGL não estiver disponível, a imagem 2D continua acessível.
+Arraste para girar e use a roda ou pinça para aproximar. O verso usa a espiral clássica, identificação Yu-Gi-Oh! e marca d'água discreta do Duel Atlas; a frente tem um pequeno detalhe metálico. Um botão alterna frente/verso. Se WebGL não estiver disponível, a imagem 2D continua acessível.
 
 ### Oficina de decks
 
 ![Editor de decks](docs/screenshots/deck-builder.png)
 
-Os seis decks recuperados estão incluídos. O **Chaos Rá — Império das Trevas** mantém sua composição temática: **40 Main + 1 Extra + 4 reservas**. Nenhuma carta foi removida para adaptar a lista a um formato competitivo.
+Novas instalações começam com a coleção vazia: decks pessoais não são presets do aplicativo. Instalações antigas podem remover os exemplos com um botão, sem apagar cópias da nuvem. O editor limita o Extra Deck a 15 Fusion, Synchro, Xyz ou Link, incluindo híbridos Pêndulo; Ritual e Pêndulo comum começam no Main.
 
 ## Rodar localmente
 
@@ -128,12 +131,12 @@ src/
   firebase.js        autenticação e acesso por usuário
 android/             projeto nativo Capacitor
 public/
-  data/              catálogo, decks e resumos PT/EN
+  data/              catálogo, banlist, relações e resumos PT/EN
   cards/             70 imagens locais
 tests/
   domain.test.js     testes de operações e entradas inválidas
   firestore.test.mjs testes reais no emulador de regras
-  e2e.py             fluxos no Edge com Playwright
+  update-e2e.py      fluxos 1.1 no Edge com Playwright
 docs/screenshots/    capturas reais do aplicativo
 firestore.rules      isolamento dos documentos
 firebase.json        Hosting, headers e emulador
@@ -143,9 +146,10 @@ firebase.json        Hosting, headers e emulador
 
 ## Validação
 
-Validação da entrega em **01/12/2026**:
+Validação da base e atualização **1.1 (02/12/2026)**:
 
-- 9 testes de domínio passaram; cobertura do módulo `domain.js`: mais de 95% das linhas e de 89% das ramificações (revalidado em 02/12/2026 após a integração Android).
+- 17 testes de domínio passaram: 97,29% das linhas, 91,72% das ramificações e 100% das funções de `domain.js`.
+- E2E 1.1: coleção inicial vazia, remoção persistente de exemplos, imagens decodificadas, filtro Sincro/Xyz, banlist oficial, alertas no deck, relações de Ritual, 3D e grade móvel de três/quatro colunas.
 - 2 testes de regras passaram no emulador Firestore, incluindo isolamento entre usuários e rejeição de documentos inválidos.
 - Build de produção concluído e dependências auditadas sem vulnerabilidades conhecidas.
 - Fluxos Playwright no Edge: PT/EN, pesquisa, favoritos, modal, WebGL, edição, persistência após recarga, importação/exportação YDK e layout de 390 px.
@@ -170,16 +174,19 @@ Para interface, com o servidor em execução e Microsoft Edge instalado:
 
 ```bash
 python -m pip install playwright
-python tests/e2e.py
+python tests/update-e2e.py
 ```
 
-As capturas são geradas pelo próprio teste. `ATLAS_URL` permite executar o fluxo contra outro endereço. O relatório fica em `docs/e2e-report.json`. Cobertura de unidade é medida no módulo `domain.js`, não em toda a interface.
+As capturas são geradas pelo próprio teste. `ATLAS_URL` permite executar o fluxo contra outro endereço. O relatório atual fica em `docs/update-e2e-report.json`. Cobertura de unidade é medida no módulo `domain.js`, não em toda a interface.
 
 ## Cobertura dos dados
 
-Snapshot recuperado em **30/11/2026**: **14.708 registros**, **10.871 traduções PT** e **70 imagens** usadas pelos decks. Fonte: [YGOPRODeck](https://ygoprodeck.com/api-guide/), independente da Konami. Não representa certificação de catálogo oficial completo. Rush Duel não está incluído; Tokens, Skills e lançamentos exclusivos de região podem aparecer. Imagens não incluídas têm placeholder explícito e link para consulta oficial.
+Catálogo atualizado em **02/12/2026**: **14.708 registros TCG/OCG**, **10.871 traduções PT**. Fonte: [YGOPRODeck](https://ygoprodeck.com/api-guide/), independente da Konami. Não representa certificação de catálogo oficial completo. Rush Duel não está incluído; Tokens, Skills e lançamentos exclusivos de região podem aparecer. Imagens do catálogo são hospedadas no Firebase e carregadas online; 70 também são incluídas no APK para uso offline.
 
-A conferência do editor verifica estrutura e cópias, **não legalidade competitiva**. Consulte [Konami — regras](https://www.yugioh-card.com/en/rulebook/), [listas de restrição](https://www.yugioh-card.com/en/limited/) e [Genesys](https://www.yugioh-card.com/en/genesys/). Resumos não substituem texto oficial, rulings ou erratas históricas.
+A lista de restrições é importada diretamente da [Konami](https://www.yugioh-card.com/en/limited/), com 256 correspondências resolvidas na atualização: 156 proibidas, 93 limitadas e 7 semilimitadas. Não é atualizada em tempo real. O editor verifica estrutura e compara cópias com o snapshot TCG Advanced/Traditional, sem certificar legalidade de torneio ou aplicar a banlist a outros formatos como Genesys. Resumos não substituem textos, rulings e erratas.
+
+Consulte [fontes, limites e procedimento de atualização](docs/DATA-SOURCES.md). Após compilar e sincronizar o Android, execute `python scripts/stage_art.py` **antes de cada deploy do Hosting** para incluir as imagens do cache completo. O script recusa um cache incompleto. As imagens não são hotlinks contínuos para o fornecedor nem são adicionadas ao Git.
+
 
 Yu-Gi-Oh!, nomes e artes das cartas pertencem aos respectivos titulares. Projeto de fã independente, sem afiliação à Konami. A licença do código não concede direitos sobre essas imagens ou sobre a base de terceiros.
 
@@ -187,6 +194,6 @@ Yu-Gi-Oh!, nomes e artes das cartas pertencem aos respectivos titulares. Projeto
 
 **Duel Atlas is a bilingual Yu-Gi-Oh! reference app and deck workshop, not a game.** Explore the recovered card database, read editorial explanations, inspect cards in real WebGL 3D, and build Main/Extra/Side lists. Google and anonymous Firebase Authentication protect personal cloud decks; local editing also works without Firebase configuration.
 
-The initial release includes six recovered decks and preserves the user's casual Chaos Ra list. Simplified explanations are reviewed for its 41 distinct cards in both languages. Other cards explicitly fall back to organized source text. See the data coverage section above: this is a dated independent snapshot, not a complete official card database or a tournament legality engine.
+New installations start with an empty personal collection. Legacy sample decks can be removed explicitly. Version 1.1 adds compact/mini grids, an official dated TCG restriction list, deck warnings, named card relationships and a classic 3D card back. Simplified explanations are reviewed for its 41 distinct cards in both languages. Other cards explicitly fall back to organized source text. See the data coverage section above: this is a dated independent snapshot, not a complete official card database or a tournament legality engine.
 
 Run `npm ci`, copy `.env.example` to `.env.local`, then `npm run dev`. Build with `npm run build`. Never put administrative credentials in the browser configuration.

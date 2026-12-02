@@ -113,6 +113,9 @@ export function filterCards(
     archetype = "",
     favorites = [],
     onlyFavorites = false,
+    hideModern = false,
+    restriction = "",
+    banlist = { entries: {} },
   } = {},
 ) {
   const q = normalize(query.trim());
@@ -128,9 +131,27 @@ export function filterCards(
       (!race || c.race === race) &&
       (!attribute || c.attribute === attribute) &&
       (!archetype || c.archetype === archetype) &&
+      (!hideModern || !/Synchro|XYZ/i.test(c.type)) &&
+      (!restriction ||
+        (restriction === "listed"
+          ? Boolean(banlist.entries[c.id])
+          : banlist.entries[c.id]?.advanced === restriction)) &&
       (!onlyFavorites || favorites.includes(c.id)),
   );
 }
+export function banViolations(deck, banlist) {
+  const counts = new Map();
+  for (const id of [...deck.main, ...deck.extra, ...deck.side])
+    counts.set(id, (counts.get(id) || 0) + 1);
+  const mode = deck.format === "traditional" ? "traditional" : "advanced";
+  return [...counts].flatMap(([id, count]) => {
+    const status = banlist.entries[id]?.[mode];
+    const limit = { Forbidden: 0, Limited: 1, "Semi-Limited": 2 }[status] ?? 3;
+    return count > limit ? [{ id, count, limit, status }] : [];
+  });
+}
+export const relatedCards = (id, relations, map) =>
+  (relations[id] || []).map((other) => map.get(other)).filter(Boolean);
 export function summaryFor(card, lang, summaries) {
   const s = summaries[card.id]?.[lang];
   if (s) return { ...s, reviewed: true };

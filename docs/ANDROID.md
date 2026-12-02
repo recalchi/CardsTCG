@@ -1,8 +1,8 @@
 # Android — Duel Atlas
 
-Pacote: `com.yugiohtcg`. Versão: `1.0.0`. Capacitor 8, Android SDK 36 e Java 21.
+Pacote: `com.yugiohtcg`. Versão: `1.1.0`. Capacitor 8, Android SDK 36 e Java 21.
 
-O APK inclui o catálogo, os resumos e as 70 imagens locais. Consulta e edição local não exigem conexão; autenticação, sincronização e links externos exigem internet. Google usa o SDK nativo por meio do plugin de autenticação; não abre OAuth dentro de um WebView.
+O APK inclui o catálogo, os resumos e as 70 imagens locais. Consulta e edição local não exigem conexão; as demais imagens, autenticação, sincronização e links externos exigem internet. Google usa o SDK nativo por meio do plugin de autenticação; não abre OAuth dentro de um WebView.
 
 ## Compilar
 

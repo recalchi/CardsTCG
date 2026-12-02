@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-12-02T22:49:56.664117+00:00",
+  "catalogRecords": 14708,
+  "verifiedImages": 14708,
+  "bytes": 938260180,
+  "missing": 0,
+  "corrupt": 0,
+  "verification": "scripts/stage_art.py: all catalog IDs exist and Pillow verify passed"
+}

@@ -46,6 +46,8 @@ import {
   filterCards,
   summaryFor,
   deckCount,
+  banViolations,
+  relatedCards,
 } from "./domain";
 import * as cloud from "./firebase";
 import "./style.css";
@@ -97,7 +99,7 @@ const text = {
     unreviewed: "Leitura organizada · resumo ainda não revisado",
     summaryNote:
       "Explicação para consulta rápida. O texto da carta e as regras oficiais prevalecem.",
-    noImage: "Imagem não incluída",
+    noImage: "Imagem indisponível — verifique a conexão",
     official: "Consultar na Konami",
     noResults: "Nenhuma carta encontrada",
     trySearch: "Altere a busca ou limpe os filtros.",
@@ -113,7 +115,7 @@ const text = {
     language: "Idioma da interface",
     data: "Sobre o catálogo",
     dataInfo:
-      "14.708 registros da base independente YGOPRODeck, recuperados em 30/11/2026. TCG/OCG, Tokens e Skills; coleção Rush Duel não incluída. 70 imagens locais. Textos ausentes em PT aparecem em inglês.",
+      "Catálogo TCG/OCG da base independente YGOPRODeck, atualizado em 02/12/2026. TCG/OCG, Tokens e Skills; coleção Rush Duel não incluída. Imagens do catálogo carregadas online; 70 também disponíveis offline. Textos ausentes em PT aparecem em inglês.",
     summaryInfo:
       "41 cartas do Chaos Rá têm explicação simplificada revisada em PT/EN. As demais exibem o texto dividido para leitura, sem inventar interpretação.",
     view3d: "Inspecionar em 3D",
@@ -222,7 +224,7 @@ const text = {
     unreviewed: "Organized reading · summary not yet reviewed",
     summaryNote:
       "A quick reading aid. Card text and official rules take precedence.",
-    noImage: "Image not included",
+    noImage: "Image unavailable — check your connection",
     official: "Look up on Konami",
     noResults: "No cards found",
     trySearch: "Change your search or clear the filters.",
@@ -238,7 +240,7 @@ const text = {
     language: "Interface language",
     data: "About the catalog",
     dataInfo:
-      "14,708 records from the independent YGOPRODeck database, recovered on November 30, 2026. TCG/OCG, Tokens and Skills; Rush Duel collection excluded. 70 local images. Missing PT text falls back to English.",
+      "TCG/OCG catalog from the independent YGOPRODeck database, updated December 2, 2026. TCG/OCG, Tokens and Skills; Rush Duel collection excluded. Catalog images loaded online; 70 also available offline. Missing PT text falls back to English.",
     summaryInfo:
       "41 Chaos Ra cards have reviewed simplified explanations in PT/EN. Other cards display organized text without inventing an interpretation.",
     view3d: "Inspect in 3D",
@@ -367,13 +369,33 @@ async function download(name, data, type = "application/json") {
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
+const artUrl = (id, images) =>
+  images.has(id)
+    ? `/cards/${id}.jpg`
+    : `https://tcg-yugioh.web.app/art/${id}.webp`;
+const emptyDeck = {
+  id: "draft",
+  name: "Meu deck / My deck",
+  format: "casual",
+  main: [],
+  extra: [],
+  side: [],
+};
+const statusLabel = (status, lang) =>
+  lang === "pt"
+    ? {
+        Forbidden: "Proibida",
+        Limited: "Limitada",
+        "Semi-Limited": "Semilimitada",
+      }[status] || "Sem restrição na lista"
+    : status || "Not on list";
 function CardArt({ card, images, className = "", label }) {
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [card.id]);
-  return images.has(card.id) && !bad ? (
+  return !bad ? (
     <img
       className={className}
-      src={`/cards/${card.id}.jpg`}
+      src={artUrl(card.id, images)}
       alt={card.name}
       loading="lazy"
       onError={() => setBad(true)}
@@ -403,7 +425,10 @@ function App() {
     [race, setRace] = useState(""),
     [attribute, setAttribute] = useState(""),
     [archetype, setArchetype] = useState(""),
-    [scope, setScope] = useState("featured"),
+    [scope, setScope] = useState("all"),
+    [hideModern, setHideModern] = useState(true),
+    [restriction, setRestriction] = useState(""),
+    [density, setDensity] = useState("comfortable"),
     [page, setPage] = useState(0),
     [selected, setSelected] = useState(null),
     [three, setThree] = useState(false),
@@ -428,14 +453,21 @@ function App() {
     const controller = new AbortController();
     setLoadError(false);
     Promise.all(
-      ["cards", "decks", "images", "summaries"].map((n) =>
+      [
+        "cards",
+        "images",
+        "summaries",
+        "banlist",
+        "relations",
+        "catalog-meta",
+      ].map((n) =>
         fetch(`/data/${n}.json`, { signal: controller.signal }).then((r) => {
           if (!r.ok) throw Error();
           return r.json();
         }),
       ),
     )
-      .then(([cards, seeds, images, summaries]) => {
+      .then(([cards, images, summaries, banlist, relations, meta]) => {
         let saved;
         try {
           saved = JSON.parse(localStorage.getItem(STORAGE) || "null");
@@ -455,9 +487,21 @@ function App() {
               });
             } catch {}
           }
-        setPayload({ cards, seeds, images: new Set(images), summaries, map });
-        setDecks(restored.length ? restored : seeds);
-        setActiveId(restored[0]?.id || seeds[0].id);
+        setPayload({
+          cards,
+          images: new Set(images),
+          summaries,
+          map,
+          banlist,
+          relations,
+          meta,
+        });
+        setDecks(restored);
+        setActiveId(restored[0]?.id || "draft");
+        if (["comfortable", "dense", "mini"].includes(saved?.density))
+          setDensity(saved.density);
+        if (typeof saved?.hideModern === "boolean")
+          setHideModern(saved.hideModern);
         setFavorites(
           Array.isArray(saved?.favorites)
             ? saved.favorites.filter((id) => map.has(id))
@@ -480,24 +524,43 @@ function App() {
       try {
         localStorage.setItem(
           STORAGE,
-          JSON.stringify({ decks, favorites, lang, reduceMotion }),
+          JSON.stringify({
+            decks,
+            favorites,
+            lang,
+            reduceMotion,
+            density,
+            hideModern,
+          }),
         );
       } catch {
         setToast(text[lang].storageError);
       }
-  }, [decks, favorites, lang, reduceMotion, payload]);
+  }, [decks, favorites, lang, reduceMotion, density, hideModern, payload]);
   useEffect(() => {
     if (selected && dialog.current) {
       dialog.current.showModal();
+      dialog.current.scrollTop = 0;
       setThree(false);
       setMode("simple");
     }
   }, [selected]);
   useEffect(
     () => setPage(0),
-    [query, category, race, attribute, archetype, scope],
+    [
+      query,
+      category,
+      race,
+      attribute,
+      archetype,
+      scope,
+      hideModern,
+      restriction,
+      density,
+    ],
   );
-  const deck = decks.find((d) => d.id === activeId) || decks[0];
+  const deck = decks.find((d) => d.id === activeId) ||
+    decks[0] || { ...emptyDeck, name: t("deckName") };
   const name = (c) => (lang === "pt" ? c.name_pt || c.name : c.name);
   const filtered = useMemo(
     () =>
@@ -514,12 +577,26 @@ function App() {
               archetype,
               favorites,
               onlyFavorites: scope === "favorites",
+              hideModern,
+              restriction,
+              banlist: payload.banlist,
             },
           )
         : [],
-    [payload, query, category, race, attribute, archetype, scope, favorites],
+    [
+      payload,
+      query,
+      category,
+      race,
+      attribute,
+      archetype,
+      scope,
+      favorites,
+      hideModern,
+      restriction,
+    ],
   );
-  const pageSize = 24,
+  const pageSize = density === "mini" ? 96 : density === "dense" ? 48 : 24,
     shown = filtered.slice(page * pageSize, (page + 1) * pageSize);
   const selectors = useMemo(
     () =>
@@ -536,7 +613,11 @@ function App() {
     [payload],
   );
   const update = (next) =>
-    setDecks((ds) => ds.map((d) => (d.id === next.id ? next : d)));
+    setDecks((ds) =>
+      ds.some((d) => d.id === next.id)
+        ? ds.map((d) => (d.id === next.id ? next : d))
+        : [...ds, next],
+    );
   const add = (c) => {
     try {
       update(addCard(deck, c, target));
@@ -637,6 +718,8 @@ function App() {
     }
   }
   function reset() {
+    setRestriction("");
+    setHideModern(false);
     setQuery("");
     setCategory("");
     setRace("");
@@ -666,6 +749,7 @@ function App() {
       </div>
     );
   const issues = validateDeck(deck, payload.map);
+  const violations = banViolations(deck, payload.banlist);
   const selectedSummary = selected
     ? summaryFor(selected, lang, payload.summaries)
     : null;
@@ -679,7 +763,7 @@ function App() {
       .length,
   };
   const grid = (list, compact = false) => (
-    <div className={`card-grid ${compact ? "compact" : ""}`}>
+    <div className={`card-grid ${compact ? "compact" : ""} density-${density}`}>
       {list.map((c) => (
         <article className="card-tile" key={c.id}>
           <button
@@ -760,23 +844,6 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-deck">
-          <div className="tiny-label">{t("collection")}</div>
-          <div className="mini-deck">
-            <img src="/cards/10000010.jpg" alt="Ra" />
-            <div>
-              <strong>Chaos Rá</strong>
-              <small>40 MAIN · 1 EXTRA</small>
-            </div>
-          </div>
-          <button
-            onClick={() =>
-              chooseDeck(decks.find((d) => d.id === "chaos-ra") || deck)
-            }
-          >
-            {t("openDeck")}
-          </button>
-        </div>
         <div className="sidebar-bottom">
           <Shield size={17} />
           <span>
@@ -841,13 +908,13 @@ function App() {
                       ))}
                   </h1>
                   <p>{t("heroDesc")}</p>
-                  <button className="primary" onClick={() => chooseDeck(deck)}>
+                  <button className="primary" onClick={createDeck}>
                     <Layers size={18} />
-                    {t("openDeck")}
+                    {t("newDeck")}
                   </button>
                   <div className="hero-stats">
                     <span>
-                      <b>14.708</b>
+                      <b>{payload.cards.length.toLocaleString(lang)}</b>
                       {t("all")}
                     </span>
                     <span>
@@ -919,7 +986,11 @@ function App() {
                   <span>{t("category")}</span>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      if (/Synchro|XYZ/.test(e.target.value))
+                        setHideModern(false);
+                    }}
                   >
                     <option value="">{t("all")}</option>
                     {[
@@ -976,6 +1047,75 @@ function App() {
                   </div>
                 </details>
               </div>
+              <div className="catalog-controls">
+                <label className="modern-switch">
+                  <input
+                    type="checkbox"
+                    checked={!hideModern}
+                    onChange={(e) => setHideModern(!e.target.checked)}
+                  />
+                  {lang === "pt"
+                    ? "Incluir Sincro e Xyz"
+                    : "Include Synchro and Xyz"}
+                </label>
+                <label>
+                  {lang === "pt"
+                    ? "Banlist oficial TCG"
+                    : "Official TCG banlist"}
+                  <select
+                    aria-label="Banlist"
+                    value={restriction}
+                    onChange={(e) => {
+                      setRestriction(e.target.value);
+                      if (e.target.value) setHideModern(false);
+                    }}
+                  >
+                    <option value="">{t("all")}</option>
+                    <option value="listed">
+                      {lang === "pt"
+                        ? "Todas com restrição"
+                        : "All restrictions"}
+                    </option>
+                    {["Forbidden", "Limited", "Semi-Limited"].map((x) => (
+                      <option value={x} key={x}>
+                        {statusLabel(x, lang)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {lang === "pt" ? "Visualização" : "View"}
+                  <select
+                    aria-label="Grid density"
+                    value={density}
+                    onChange={(e) => setDensity(e.target.value)}
+                  >
+                    <option value="comfortable">
+                      {lang === "pt" ? "Detalhada" : "Detailed"}
+                    </option>
+                    <option value="dense">
+                      {lang === "pt" ? "Grade compacta" : "Compact grid"}
+                    </option>
+                    <option value="mini">
+                      {lang === "pt" ? "Mini cartas" : "Mini cards"}
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <p className="muted small">
+                {hideModern
+                  ? lang === "pt"
+                    ? "Filtro inicial ativo: Sincro e Xyz ocultos. "
+                    : "Default filter: Synchro and Xyz hidden. "
+                  : ""}
+                <a
+                  href={payload.banlist.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {payload.banlist.title}
+                </a>
+              </p>
               <div className="results-row">
                 <span>
                   <b>{filtered.length.toLocaleString(lang)}</b> {t("results")}
@@ -986,6 +1126,13 @@ function App() {
                     value={activeId}
                     onChange={(e) => setActiveId(e.target.value)}
                   >
+                    {!decks.length && (
+                      <option value="draft">
+                        {lang === "pt"
+                          ? "Novo deck ao adicionar"
+                          : "New deck when adding"}
+                      </option>
+                    )}
                     {decks.map((d) => (
                       <option value={d.id} key={d.id}>
                         {d.name}
@@ -1040,6 +1187,40 @@ function App() {
                   <Plus size={18} />
                   {t("newDeck")}
                 </button>
+              </div>
+              <div className="catalog-controls">
+                {decks.some((d) => /^(chaos-ra|classic-\d+)$/.test(d.id)) && (
+                  <button
+                    className="danger"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          lang === "pt"
+                            ? "Remover os decks de exemplo deste dispositivo? Os decks da nuvem serão preservados."
+                            : "Remove sample decks from this device? Cloud decks are preserved.",
+                        )
+                      ) {
+                        setDecks((ds) =>
+                          ds.filter(
+                            (d) => !/^(chaos-ra|classic-\d+)$/.test(d.id),
+                          ),
+                        );
+                        setEditor(false);
+                      }
+                    }}
+                  >
+                    {lang === "pt"
+                      ? "Remover decks de exemplo"
+                      : "Remove sample decks"}
+                  </button>
+                )}
+                {!decks.length && (
+                  <p>
+                    {lang === "pt"
+                      ? "Sua coleção começa vazia. Crie um deck ou carregue os seus decks da conta."
+                      : "Your collection starts empty. Create a deck or load your account decks."}
+                  </p>
+                )}
               </div>
               <div className="deck-gallery">
                 {decks.map((d, i) => (
@@ -1252,21 +1433,9 @@ function App() {
                             const remaining = decks.filter(
                               (d) => d.id !== deck.id,
                             );
-                            if (remaining.length) {
-                              setDecks(remaining);
-                              setActiveId(remaining[0].id);
-                            } else {
-                              const d = {
-                                id: crypto.randomUUID(),
-                                name: t("deckName"),
-                                format: "casual",
-                                main: [],
-                                extra: [],
-                                side: [],
-                              };
-                              setDecks([d]);
-                              setActiveId(d.id);
-                            }
+                            setDecks(remaining);
+                            setActiveId(remaining[0]?.id || "draft");
+                            setEditor(false);
                           }
                         }}
                       >
@@ -1319,6 +1488,43 @@ function App() {
                           {t("structureOk")}
                         </p>
                       )}
+                      <h3>
+                        {lang === "pt"
+                          ? "Restrições de cartas"
+                          : "Card restrictions"}{" "}
+                        ·{" "}
+                        {deck.format === "traditional"
+                          ? "Traditional"
+                          : "TCG Advanced"}
+                      </h3>
+                      <p className="muted small">
+                        {lang === "pt"
+                          ? "Referência para consulta; seu deck casual é preservado. Outros formatos têm regras próprias."
+                          : "Reference check; your casual deck is preserved. Other formats use separate rules."}
+                      </p>
+                      {violations.length ? (
+                        violations.map((v) => (
+                          <button
+                            className="issue ban-issue"
+                            key={v.id}
+                            onClick={() => setSelected(payload.map.get(v.id))}
+                          >
+                            {name(payload.map.get(v.id))} —{" "}
+                            {statusLabel(v.status, lang)} ({v.count}/{v.limit})
+                          </button>
+                        ))
+                      ) : (
+                        <p className="success">
+                          {lang === "pt"
+                            ? "Nenhum excesso na lista consultada."
+                            : "No excess copies on the checked list."}
+                        </p>
+                      )}
+                      <p className="muted small">
+                        Extra: {deck.extra.length}/15 · Fusion / Synchro / Xyz /
+                        Link
+                      </p>
+                      <p className="muted small">{payload.banlist.title}</p>
                       <p className="muted small">{t("legal")}</p>
                       <a
                         href="https://www.yugioh-card.com/en/limited/"
@@ -1487,7 +1693,10 @@ function App() {
               ? "Projeto de fã independente. Não afiliado à Konami."
               : "Independent fan project. Not affiliated with Konami."}
           </span>
-          <span>DATA SNAPSHOT · 30 NOV 2026</span>
+          <span>
+            DATA SNAPSHOT ·{" "}
+            {new Date(payload.meta.checkedAt).toLocaleDateString(lang)}
+          </span>
         </footer>
       </div>
       <input
@@ -1533,11 +1742,8 @@ function App() {
               {three ? (
                 <Suspense fallback={<div className="loader" />}>
                   <Card3D
-                    src={
-                      payload.images.has(selected.id)
-                        ? `/cards/${selected.id}.jpg`
-                        : null
-                    }
+                    lang={lang}
+                    src={artUrl(selected.id, payload.images)}
                     reduceMotion={reduceMotion}
                     label={name(selected)}
                   />
@@ -1647,6 +1853,42 @@ function App() {
                   )}
                 </div>
               )}
+              <section className="related-panel">
+                <h3>
+                  {lang === "pt" ? "Cartas relacionadas" : "Related cards"}
+                </h3>
+                <p className="muted small">
+                  {lang === "pt"
+                    ? "Ligações por nome citado no texto, nos dois sentidos. Não representam todas as combinações possíveis."
+                    : "Links from exact names mentioned in either card text. Not every possible combination."}
+                </p>
+                <div className="related-links">
+                  {relatedCards(
+                    selected.id,
+                    payload.relations,
+                    payload.map,
+                  ).map((c) => (
+                    <button key={c.id} onClick={() => setSelected(c)}>
+                      {name(c)} ↗
+                    </button>
+                  ))}
+                </div>
+                {!relatedCards(selected.id, payload.relations, payload.map)
+                  .length && (
+                  <p className="muted small">
+                    {lang === "pt"
+                      ? "Nenhum vínculo nominal identificado."
+                      : "No named relationship identified."}
+                  </p>
+                )}
+                <p>
+                  {statusLabel(
+                    payload.banlist.entries[selected.id]?.advanced,
+                    lang,
+                  )}{" "}
+                  · TCG Advanced
+                </p>
+              </section>
               <div className="detail-actions">
                 <label>
                   {t("chooseTarget")}
