@@ -15,6 +15,8 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
+[**Baixar APK Android 1.0.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.0.0-preview/DuelAtlas-1.0.0-debug.apk)
+
 </div>
 
 ![Catálogo do Duel Atlas](docs/screenshots/atlas-desktop.png)
@@ -112,6 +114,8 @@ Regras negam acesso entre usuários, exigem autenticação, limitam tamanho e ca
 O catálogo público é um snapshot estático no Hosting, evitando milhares de leituras Firestore para cada visitante. O Firestore armazena os decks privados. Carregar decks da nuvem cria cópias locais, preservando o trabalho existente; a exclusão local não apaga a cópia remota.
 
 O projeto Android **`com.yugiohtcg`** está incluído em `android/`, usando Capacitor 8. O APK leva o catálogo e as imagens locais, autenticação Google nativa e compartilhamento nativo de decks. Consulte [compilação e assinatura Android](docs/ANDROID.md). Chaves de assinatura e a configuração local `google-services.json` não são versionadas.
+
+O [APK de prévia](https://github.com/recalchi/CardsTCG/releases/tag/v1.0.0-preview) teve compilação, assinatura, instalação e abertura do catálogo verificadas no emulador Android 15. Teste completo de 3D no Android, login Google interativo e aparelho físico permanecem pendentes. Veja as [notas da entrega](docs/RELEASE-1.0.0-preview.md).
 
 ## Estrutura
 
