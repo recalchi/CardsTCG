@@ -2146,3 +2146,12 @@ button.primary:hover {
     min-height: 300px;
   }
 }
+.hero-card {padding:0;border:0;background:transparent;cursor:pointer;}
+.hero-card img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+.hero-card:disabled {opacity:1;cursor:default;}
+.home-preferences {display:flex;gap:14px;align-items:center;justify-content:space-between;margin:18px 0 28px;color:#aaa0bb;font-size:12px;}
+.home-preferences label {display:flex;flex-direction:row;align-items:center;gap:12px;}
+.home-preferences select {max-width:260px;}
+.home-pin-actions {display:flex;gap:10px;margin:16px 0;}
+.home-pin-actions button[aria-pressed=true] {border-color:#c7ff36;color:#c7ff36;}
+@media(max-width:650px){.home-preferences{align-items:stretch;flex-direction:column;}.home-preferences label{justify-content:space-between;}.home-preferences select{max-width:190px;}}

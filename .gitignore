@@ -18,3 +18,11 @@ android/local.properties
 
 __pycache__/
 *.pyc
+
+ios/App/App/GoogleService-Info.plist
+*.ipa
+*.mobileprovision
+
+ios/App/CapApp-SPM/symlinks/
+ios/*.zip
+ios/*.png

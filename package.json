@@ -1,11 +1,11 @@
 {
   "name": "duel-atlas",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-sw.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -17,6 +17,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.6.3",
     "@capacitor/share": "^8.0.3",
     "firebase": "^12.0.0",
     "lucide-react": "^0.468.0",

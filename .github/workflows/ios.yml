@@ -1,0 +1,57 @@
+name: iOS build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+      - run: npm ci
+      - name: Restore app configuration
+        env:
+          WEB_ENV: ${{ secrets.FIREBASE_WEB_ENV }}
+          IOS_PLIST: ${{ secrets.FIREBASE_IOS_PLIST }}
+        run: |
+          python3 - <<'PY'
+          import os,pathlib
+          assert os.environ['WEB_ENV'] and os.environ['IOS_PLIST'], 'Firebase configuration secrets required'
+          pathlib.Path('.env.local').write_text(os.environ['WEB_ENV'])
+          pathlib.Path('ios/App/App/GoogleService-Info.plist').write_text(os.environ['IOS_PLIST'])
+          PY
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Build iPhone simulator app
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Launch in simulator
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin);print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$DEVICE" com.yugiohtcg
+          sleep 15
+          xcrun simctl io "$DEVICE" screenshot ios/iphone-launch.png
+          xcrun simctl shutdown "$DEVICE"
+      - name: Package simulator artifact
+        run: ditto -c -k --sequesterRsrc --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app ios/DuelAtlas-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuelAtlas-iOS-Simulator
+          path: |
+            ios/DuelAtlas-iOS-Simulator.zip
+            ios/iphone-launch.png
+          retention-days: 14

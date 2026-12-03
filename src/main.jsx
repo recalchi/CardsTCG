@@ -50,6 +50,8 @@ import {
   relatedCards,
 } from "./domain";
 import * as cloud from "./firebase";
+import {heroCards, rememberCard} from "./home";
+import {typeLabel, raceLabel} from "./localization";
 import "./style.css";
 const Card3D = lazy(() => import("./Card3D"));
 const text = {
@@ -303,29 +305,6 @@ const text = {
     localOnly: "Automatic local saving. Export a backup to move your decks.",
   },
 };
-const typeNames = {
-  pt: {
-    "Effect Monster": "Monstro de Efeito",
-    "Normal Monster": "Monstro Normal",
-    "Fusion Monster": "Monstro de Fusão",
-    "Spell Card": "Magia",
-    "Trap Card": "Armadilha",
-    "Synchro Monster": "Monstro Sincro",
-    "XYZ Monster": "Monstro Xyz",
-    "Link Monster": "Monstro Link",
-    "Ritual Effect Monster": "Monstro Ritual de Efeito",
-    "Skill Card": "Habilidade",
-    Token: "Ficha",
-    Fusion: "Fusão",
-    Ritual: "Ritual",
-    Synchro: "Sincro",
-    XYZ: "Xyz",
-    Pendulum: "Pêndulo",
-    Link: "Link",
-    Monster: "Monstro",
-  },
-  en: {},
-};
 const STORAGE = "duel-atlas-v1";
 const attr = {
   DARK: "TREVAS",
@@ -430,7 +409,10 @@ function App() {
     [restriction, setRestriction] = useState(""),
     [density, setDensity] = useState("comfortable"),
     [page, setPage] = useState(0),
-    [selected, setSelected] = useState(null),
+    [selected, setSelectedCard] = useState(null),
+    [recent, setRecent] = useState([]),
+    [pinned, setPinned] = useState([]),
+    [heroMode, setHeroMode] = useState("auto"),
     [three, setThree] = useState(false),
     [mode, setMode] = useState("simple"),
     [section, setSection] = useState("main"),
@@ -444,6 +426,12 @@ function App() {
     importRef = useRef(null),
     toastTimer = useRef(null);
   const t = (k) => text[lang][k] || k;
+  const setSelected = c => { setSelectedCard(c); if(c) setRecent(history=>rememberCard(history,c.id)); };
+  const pinHero = slot => {
+    setPinned(previous=>{const next=[...previous];next[slot]=next[slot]===selected.id?null:selected.id;return next;});
+    setHeroMode('custom');
+    notice(lang==='pt'?'Destaque da Home atualizado':'Home highlight updated');
+  };
   function notice(key) {
     setToast(text[lang][key] || key);
     clearTimeout(toastTimer.current);
@@ -497,7 +485,10 @@ function App() {
           meta,
         });
         setDecks(restored);
-        setActiveId(restored[0]?.id || "draft");
+        setActiveId(restored.some(d=>d.id===saved?.activeId)?saved.activeId:restored[0]?.id || "draft");
+        setRecent(Array.isArray(saved?.recent)?saved.recent.filter(id=>map.has(id)).slice(0,20):[]);
+        setPinned(Array.isArray(saved?.pinned)?saved.pinned.slice(0,2).map(id=>map.has(id)?id:null):[]);
+        if(['auto','recent','custom'].includes(saved?.heroMode))setHeroMode(saved.heroMode);
         if (["comfortable", "dense", "mini"].includes(saved?.density))
           setDensity(saved.density);
         if (typeof saved?.hideModern === "boolean")
@@ -530,13 +521,13 @@ function App() {
             lang,
             reduceMotion,
             density,
-            hideModern,
+            hideModern, activeId, recent, pinned, heroMode,
           }),
         );
       } catch {
         setToast(text[lang].storageError);
       }
-  }, [decks, favorites, lang, reduceMotion, density, hideModern, payload]);
+  }, [decks, favorites, lang, reduceMotion, density, hideModern, activeId, recent, pinned, heroMode, payload]);
   useEffect(() => {
     if (selected && dialog.current) {
       dialog.current.showModal();
@@ -748,6 +739,7 @@ function App() {
         )}
       </div>
     );
+  const hero = heroCards(decks,activeId,recent,pinned,heroMode,payload.map);
   const issues = validateDeck(deck, payload.map);
   const violations = banViolations(deck, payload.banlist);
   const selectedSummary = selected
@@ -786,14 +778,14 @@ function App() {
           <span
             className={`card-category ${c.type === "Spell Card" ? "spell" : c.type === "Trap Card" ? "trap" : ""}`}
           >
-            {typeNames[lang][c.type] || c.type}
+            {typeLabel(c.type,lang)}
           </span>
           <button className="card-name" onClick={() => setSelected(c)}>
             {name(c)}
           </button>
           <div className="tile-bottom">
             <span>
-              {c.atk != null ? `ATK ${c.atk < 0 ? "?" : c.atk}` : c.race}
+              {c.atk != null ? `ATK ${c.atk < 0 ? "?" : c.atk}` : raceLabel(c.race,lang)}
             </span>
             <button
               onClick={() => add(c)}
@@ -930,28 +922,29 @@ function App() {
                 <div className="hero-art">
                   <div className="orbital one" />
                   <div className="orbital two" />
-                  <img
-                    className="hero-card behind"
-                    src="/cards/72989439.jpg"
-                    alt="Black Luster Soldier"
-                  />
-                  <img
-                    className="hero-card front"
-                    src="/cards/10000010.jpg"
-                    alt="The Winged Dragon of Ra"
-                  />
+                  {[hero[1],hero[0]].map((card,index)=><button key={index} className={`hero-card ${index===0?'behind':'front'}`} data-card-id={card?.id || ''} disabled={!card} aria-label={card?`${t('details')}: ${name(card)}`:(lang==='pt'?'Explore cartas para personalizar':'Explore cards to personalize')} onClick={()=>card && setSelected(card)}>
+                    <img src={card?artUrl(card.id,payload.images):'/card-back.jpg'} alt={card?name(card):(lang==='pt'?'Verso da carta':'Card back')} onError={e=>{if(!e.currentTarget.src.endsWith('/card-back.jpg'))e.currentTarget.src='/card-back.jpg'}} />
+                  </button>)}
                   <div className="hero-caption">
                     <Sparkles size={16} />
                     <span>
                       {t("highlight")}
-                      <b>THE WINGED DRAGON OF RA</b>
+                      <b>{hero[0]?name(hero[0]):lang==='pt'?'SUA COLEÇÃO, SEU ESTILO':'YOUR COLLECTION, YOUR STYLE'}</b>
                     </span>
                   </div>
                 </div>
               </section>
+              <div className="home-preferences">
+                <label>{lang==='pt'?'Cartas flutuantes da Home':'Floating Home cards'} <select aria-label="Home cards" value={heroMode} onChange={e=>setHeroMode(e.target.value)}>
+                  <option value="auto">{lang==='pt'?'Meu deck → últimas vistas':'My deck → recently viewed'}</option>
+                  <option value="recent">{lang==='pt'?'Últimas visualizadas':'Recently viewed'}</option>
+                  <option value="custom">{lang==='pt'?'Escolha manual':'Pinned cards'}</option>
+                </select></label>
+                <small>{lang==='pt'?'Abra uma carta e use Destaque 1 ou 2 para fixar sua escolha.':'Open a card and use Highlight 1 or 2 to pin your choice.'}</small>
+              </div>
               <div className="section-heading">
                 <div>
-                  <div className="eyebrow">CARD EXPLORER</div>
+                  <div className="eyebrow">{lang==='pt'?'EXPLORAR CARTAS':'CARD EXPLORER'}</div>
                   <h2>{t("catalog")}</h2>
                 </div>
                 <div className="scope-tabs">
@@ -1010,7 +1003,7 @@ function App() {
                       "Skill Card",
                     ].map((x) => (
                       <option key={x} value={x}>
-                        {typeNames[lang][x] || x}
+                        {typeLabel(x,lang)}
                       </option>
                     ))}
                   </select>
@@ -1034,7 +1027,7 @@ function App() {
                             <option key={x} value={x}>
                               {k === "attribute" && lang === "pt"
                                 ? attr[x] || x
-                                : x}
+                                : k === "race" ? raceLabel(x,lang) : x}
                             </option>
                           ))}
                         </select>
@@ -1177,7 +1170,7 @@ function App() {
             <>
               <div className="section-heading">
                 <div>
-                  <div className="eyebrow">DECK WORKSHOP</div>
+                  <div className="eyebrow">{lang==='pt'?'OFICINA DE DECKS':'DECK WORKSHOP'}</div>
                   <h1 className="page-title">
                     {editor ? t("editor") : t("choose")}
                   </h1>
@@ -1446,7 +1439,7 @@ function App() {
                   </section>
                   <aside className="deck-analysis">
                     <div className="panel">
-                      <div className="eyebrow">DECK OVERVIEW</div>
+                      <div className="eyebrow">{lang==='pt'?'VISÃO DO DECK':'DECK OVERVIEW'}</div>
                       <h2>
                         {deck.main.length}
                         <small> / 40–60</small>
@@ -1767,7 +1760,7 @@ function App() {
             </div>
             <div className="detail-content">
               <div className="eyebrow">
-                {typeNames[lang][selected.type] || selected.type}
+                {typeLabel(selected.type,lang)}
               </div>
               <h1>{name(selected)}</h1>
               {name(selected) !== selected.name && (
@@ -1781,7 +1774,7 @@ function App() {
                       : selected.attribute}
                   </span>
                 )}
-                <span>{selected.race}</span>
+                <span>{raceLabel(selected.race,lang)}</span>
                 {selected.level != null && <span>★ {selected.level}</span>}
                 {selected.linkval && <span>LINK {selected.linkval}</span>}
                 {selected.scale != null && (
@@ -1853,6 +1846,10 @@ function App() {
                   )}
                 </div>
               )}
+              <div className="translation-info">
+                {lang==='pt' && <p className="muted small">{selected.pt_source==='konami'?'Texto em português da base oficial Konami.':selected.pt_source==='machine'?'Tradução automática complementar para consulta; não é texto oficial. Confira o original em inglês.':selected.pt_source==='editorial'?'Tradução editorial complementar; não é texto oficial.':'Texto em português da base YGOPRODeck.'} {lang==='pt'?'A imagem preserva a impressão original em inglês.':''}</p>}
+                <div className="home-pin-actions">{[0,1].map(slot=><button key={slot} aria-pressed={pinned[slot]===selected.id} onClick={()=>pinHero(slot)}>{pinned[slot]===selected.id?'✓ ':''}{lang==='pt'?'Destaque':'Highlight'} {slot+1}</button>)}</div>
+              </div>
               <section className="related-panel">
                 <h3>
                   {lang === "pt" ? "Cartas relacionadas" : "Related cards"}
@@ -2053,3 +2050,6 @@ function Guide({ lang, t }) {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline cache unavailable', error));
+}

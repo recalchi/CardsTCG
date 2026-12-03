@@ -20,6 +20,7 @@ raw=fetch('https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes').json()['data
 pt={c['id']:c for c in fetch('https://db.ygoprodeck.com/api/v7/cardinfo.php?language=pt').json()['data']}
 save(CACHE/'raw.json',raw)
 cards=[]
+previous={c['id']:c for c in json.loads((OUT/'cards.json').read_text(encoding='utf8'))} if (OUT/'cards.json').exists() else {}
 fields=['id','name','type','humanReadableCardType','desc','race','archetype','atk','def','level','attribute','scale','linkval','linkmarkers']
 for c in raw:
     if c['name']=='???': continue
@@ -27,7 +28,10 @@ for c in raw:
     m=(c.get('misc_info') or [{}])[0]
     d.update({k:m[k] for k in ['formats','tcg_date','ocg_date','konami_id'] if k in m})
     if c['id'] in pt:
-        d.update(name_pt=pt[c['id']]['name'],desc_pt=pt[c['id']]['desc'])
+        d.update(name_pt=pt[c['id']]['name'],desc_pt=pt[c['id']]['desc'],pt_source='ygoprodeck')
+    old=previous.get(c['id'],{})
+    if old.get('desc')==c.get('desc') and old.get('pt_source') in ('konami','machine','editorial'):
+        d.update({k:old[k] for k in ('name_pt','desc_pt','pt_source','pt_source_url','pt_review') if k in old})
     cards.append(d)
 byname={key(c['name']):c for c in cards}
 source='https://www.yugioh-card.com/en/limited/'

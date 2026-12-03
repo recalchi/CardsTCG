@@ -15,11 +15,17 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.1.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.1.0-preview/DuelAtlas-1.1.0-debug.apk)
+[**Baixar APK Android 1.2.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.2.0-preview/DuelAtlas-1.2.0-debug.apk)
 
 </div>
 
 ![Catálogo do Duel Atlas](docs/screenshots/atlas-desktop.png)
+
+## Atualização 1.2
+
+- Home personalizada: duas cartas do deck selecionado, últimas visualizadas quando não há deck e opção de fixar manualmente.
+- Português: 12.359 textos da base oficial Konami, 1.219 da YGOPRODeck, 1.129 traduções automáticas complementares identificadas e uma tradução editorial. Inglês original preservado; arte impressa permanece em inglês. Traduções automáticas ainda exigem revisão humana.
+- iPhone: instalação pelo Safari → Compartilhar → Adicionar à Tela de Início, com catálogo offline. Projeto nativo e pipeline macOS incluídos; IPA/TestFlight dependem de assinatura Apple. [Guia iOS](docs/IOS.md).
 
 ## Recursos
 
@@ -130,6 +136,7 @@ src/
   Card3D.jsx         cena Three.js e descarte de recursos
   firebase.js        autenticação e acesso por usuário
 android/             projeto nativo Capacitor
+ios/                 projeto iPhone e manifest de privacidade
 public/
   data/              catálogo, banlist, relações e resumos PT/EN
   cards/             70 imagens locais
@@ -177,11 +184,11 @@ python -m pip install playwright
 python tests/update-e2e.py
 ```
 
-As capturas são geradas pelo próprio teste. `ATLAS_URL` permite executar o fluxo contra outro endereço. O relatório atual fica em `docs/update-e2e-report.json`. Cobertura de unidade é medida no módulo `domain.js`, não em toda a interface.
+As capturas são geradas pelo próprio teste. `ATLAS_URL` permite executar o fluxo contra outro endereço. O relatório atual fica em `docs/update-e2e-report.json`. Cobertura de unidade é medida em `domain.js`, `home.js` e `localization.js`, não em toda a interface.
 
 ## Cobertura dos dados
 
-Catálogo atualizado em **02/12/2026**: **14.708 registros TCG/OCG**, **10.871 traduções PT**. Fonte: [YGOPRODeck](https://ygoprodeck.com/api-guide/), independente da Konami. Não representa certificação de catálogo oficial completo. Rush Duel não está incluído; Tokens, Skills e lançamentos exclusivos de região podem aparecer. Imagens do catálogo são hospedadas no Firebase e carregadas online; 70 também são incluídas no APK para uso offline.
+Catálogo de 02/12/2026, traduções atualizadas em **03/12/2026**: **14.708 registros TCG/OCG**, **14.708 nomes e efeitos com versão PT**. Fonte: [YGOPRODeck](https://ygoprodeck.com/api-guide/), independente da Konami. Não representa certificação de catálogo oficial completo. Rush Duel não está incluído; Tokens, Skills e lançamentos exclusivos de região podem aparecer. Imagens do catálogo são hospedadas no Firebase e carregadas online; 70 também são incluídas no APK para uso offline.
 
 A lista de restrições é importada diretamente da [Konami](https://www.yugioh-card.com/en/limited/), com 256 correspondências resolvidas na atualização: 156 proibidas, 93 limitadas e 7 semilimitadas. Não é atualizada em tempo real. O editor verifica estrutura e compara cópias com o snapshot TCG Advanced/Traditional, sem certificar legalidade de torneio ou aplicar a banlist a outros formatos como Genesys. Resumos não substituem textos, rulings e erratas.
 
@@ -197,3 +204,7 @@ Yu-Gi-Oh!, nomes e artes das cartas pertencem aos respectivos titulares. Projeto
 New installations start with an empty personal collection. Legacy sample decks can be removed explicitly. Version 1.1 adds compact/mini grids, an official dated TCG restriction list, deck warnings, named card relationships and a classic 3D card back. Simplified explanations are reviewed for its 41 distinct cards in both languages. Other cards explicitly fall back to organized source text. See the data coverage section above: this is a dated independent snapshot, not a complete official card database or a tournament legality engine.
 
 Run `npm ci`, copy `.env.example` to `.env.local`, then `npm run dev`. Build with `npm run build`. Never put administrative credentials in the browser configuration.
+
+### Atualizar traduções
+
+`python scripts/import_official_pt.py` cruza o catálogo português da Konami pelo ID oficial, preservando os dois efeitos de Pêndulo. `python scripts/complete_pt.py` completa lacunas via tradução automática de texto público e valida números/referências; revise o relatório e traduções antes de publicar. O cache local evita solicitações repetidas. `update_catalog.py` preserva traduções enriquecidas enquanto o efeito original não muda.
