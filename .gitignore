@@ -26,3 +26,13 @@ ios/App/App/GoogleService-Info.plist
 ios/App/CapApp-SPM/symlinks/
 ios/*.zip
 ios/*.png
+
+swift-native/Resources/
+swift-native/*.xcodeproj/
+swift-native/Info.plist
+swift-native/DerivedData/
+swift-native/DeviceBuild/
+swift-native/*.xcresult/
+swift-native/*.log
+swift-native/*.png
+deliverables/

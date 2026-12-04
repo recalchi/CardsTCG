@@ -1,0 +1,63 @@
+name: Native Swift iOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+      - name: Generate native project
+        env:
+          IOS_PLIST: ${{ secrets.FIREBASE_IOS_PLIST }}
+        run: |
+          brew install xcodegen
+          python3 scripts/prepare_swift.py
+          python3 - <<'PY'
+          import os,pathlib
+          value=os.environ.get('IOS_PLIST','')
+          if value:pathlib.Path('swift-native/Resources/GoogleService-Info.plist').write_text(value)
+          PY
+          cd swift-native
+          xcodegen generate
+      - name: Native unit and UI tests
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin);print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath swift-native/DerivedData -resultBundlePath swift-native/TestResults.xcresult CODE_SIGNING_ALLOWED=NO test > swift-native/test.log 2>&1 || { tail -100 swift-native/test.log; exit 1; }
+      - name: Capture native Home
+        run: |
+          xcrun simctl launch "$DEVICE" com.yugiohtcg --reset-test-state
+          sleep 5
+          xcrun simctl io "$DEVICE" screenshot swift-native/iphone-native.png
+      - name: Build device ARM64 without distribution signing
+        run: |
+          xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath swift-native/DeviceBuild CODE_SIGNING_ALLOWED=NO build > swift-native/device-build.log 2>&1 || { tail -100 swift-native/device-build.log; exit 1; }
+      - name: Package deliverables
+        run: |
+          mkdir -p deliverables/Payload
+          ditto swift-native/DeviceBuild/Build/Products/Release-iphoneos/DuelAtlasSwift.app deliverables/Payload/DuelAtlasSwift.app
+          cd deliverables
+          zip -qry DuelAtlas-Swift-2.0-UNSIGNED.ipa Payload
+          cd ..
+          ditto -c -k --sequesterRsrc --keepParent swift-native/DerivedData/Build/Products/Debug-iphonesimulator/DuelAtlasSwift.app deliverables/DuelAtlas-Swift-Simulator.zip
+          zip -qr deliverables/DuelAtlas-Swift-Source.zip swift-native -x 'swift-native/DerivedData/*' 'swift-native/DeviceBuild/*' 'swift-native/TestResults.xcresult/*' 'swift-native/*.log' 'swift-native/*.png'
+          cp swift-native/iphone-native.png deliverables/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DuelAtlas-Native-Swift
+          path: |
+            deliverables/*.ipa
+            deliverables/*.zip
+            deliverables/*.png
+            swift-native/*.log
+            swift-native/TestResults.xcresult
+          retention-days: 14
