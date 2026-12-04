@@ -10,6 +10,7 @@ it('has Portuguese names and effects with provenance for the complete bundled ca
   expect(c.desc_pt?.trim(),c.name).toBeTruthy();
   expect(['konami','ygoprodeck','machine','editorial']).toContain(c.pt_source);
   expect(c.desc_pt).not.toMatch(/ZXQ(?:REF|BREAK)/);
+  expect(c.desc_pt).not.toMatch(/\b(You can|your opponent|from your Deck|Once per turn|Chain Link)\b/i);
  }
  const pendulum=catalog.find(c=>c.pt_source==='konami'&&c.type.includes('Pendulum')&&c.desc.includes('[ Pendulum Effect ]'));
  expect(pendulum.desc_pt).toContain('[Efeito de Pêndulo]');
@@ -28,6 +29,8 @@ it('uses recents with no deck and supports pinned cards and empty installations'
  expect(heroCards(decks,'a',[3,2],[],'recent',map).map(c=>c.id)).toEqual([3,2]);
  expect(heroCards([],'',[],[],'auto',map)).toEqual([]);
  expect(heroCards([],'',[999,1,1],[],'auto',map).map(c=>c.id)).toEqual([1]);
+ expect(heroCards([],'',[1],[null,2],'custom',map).map(c=>c?.id)).toEqual([1,2]);
+ expect(heroCards([],'',[],[null,2],'custom',map).map(c=>c?.id)).toEqual([undefined,2]);
 });
 it('deduplicates and bounds recent history',()=>{
  expect(rememberCard([1,2],2)).toEqual([2,1]);

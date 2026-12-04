@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 with sync_playwright() as p:
-    browser=p.chromium.launch(channel='msedge',headless=True)
+    browser=p.webkit.launch(headless=True) if os.environ.get('ATLAS_BROWSER')=='webkit' else p.chromium.launch(channel='msedge',headless=True)
     context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ.get('ATLAS_URL','http://127.0.0.1:4173'))

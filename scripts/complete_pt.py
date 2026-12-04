@@ -30,11 +30,13 @@ for start in range(0,len(missing),20):
     for c,name in zip(group,batch([c['name'] for c in group])):c.setdefault('name_pt',name.strip())
     print('Names',min(start+20,len(missing)),'/',len(missing),flush=True)
 names={c['name']:c.get('name_pt',c['name']) for c in cards}
+nested_names=sorted((n for n in names if '"' in n),key=len,reverse=True)
+reference_pattern=re.compile(r'"('+ '|'.join(re.escape(n) for n in nested_names) + r'|[^"\n]+)"')
 def prepare(c):
     refs=[]
     def protect(match):
         value=match.group(1);refs.append('"'+names.get(value,value)+'"');return f'ZXQREF{len(refs)-1}ZXQ'
-    return re.sub(r'"([^"\n]+)"',protect,c['desc']),refs
+    return reference_pattern.sub(protect,c['desc']),refs
 def finish(c,text,refs):
     for i,value in enumerate(refs):
         marker=f'ZXQREF{i}ZXQ'
@@ -42,6 +44,9 @@ def finish(c,text,refs):
         text=text.replace(marker,value)
     text=re.sub(r'\bcartões\b','cards',text,flags=re.I);text=re.sub(r'\bcartão\b','card',text,flags=re.I)
     text=re.sub(r'\bLP\b','PV',text);text=re.sub(r'\bGY\b','Cemitério',text)
+    text=re.sub(r'\bChain Link\b','Elo da Corrente',text)
+    if re.search(r'\b(You can|your opponent|from your Deck|this card|Once per turn)\b',text,re.I):
+        raise ValueError(f'Untranslated gameplay text {c["id"]}')
     # Ignore thousands separators when comparing card numbers and life/attack values.
     numbers=lambda s: sorted(re.findall(r'\d+',re.sub(r'(?<=\d)[.,](?=\d{3}\b)','',s)))
     if numbers(c['desc'])!=numbers(text):raise ValueError(f'Numeric mismatch {c["id"]}')
