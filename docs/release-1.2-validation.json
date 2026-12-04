@@ -10,5 +10,8 @@
   "iosSafeAreaSimulatorRun": "https://github.com/recalchi/CardsTCG/actions/runs/47237332818",
   "iosSafeAreaScreenshot": "screenshots/iphone-simulator.png",
   "productionWebKitOfflinePassed": true,
-  "productionEdgeRegressionPassed": true
+  "productionEdgeRegressionPassed": true,
+  "iosFinalSimulatorRun": "https://github.com/recalchi/CardsTCG/actions/runs/47237626868",
+  "iosFinalSimulatorBuildAndLaunchPassed": true,
+  "iosSimulatorSHA256": "8ee50d65774aed5f88d63b4b56ffe3db9b23f53d992771fc7d51cffda8c4fd58"
 }
