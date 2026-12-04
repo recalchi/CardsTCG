@@ -72,6 +72,9 @@ enum DeckRules {
         return deck
     }
     static func ydk(_ deck: Deck) -> String {
-        "#created by Duel Atlas Swift\n#main\n" + deck.main.map(String.init).joined(separator: "\n") + "\n#extra\n" + deck.extra.map(String.init).joined(separator: "\n") + "\n!side\n" + deck.side.map(String.init).joined(separator: "\n")
+        let main = deck.main.map { String($0) }.joined(separator: "\n")
+        let extra = deck.extra.map { String($0) }.joined(separator: "\n")
+        let side = deck.side.map { String($0) }.joined(separator: "\n")
+        return ["#created by Duel Atlas Swift", "#main", main, "#extra", extra, "!side", side].joined(separator: "\n")
     }
 }

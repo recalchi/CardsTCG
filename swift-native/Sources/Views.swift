@@ -4,7 +4,7 @@ import GoogleSignIn
 import UniformTypeIdentifiers
 
 private let accent = Color(red: 0.77, green: 0.97, blue: 0.27)
-private let background = Color(red: 0.045, green: 0.04, blue: 0.085)
+private let atlasBackground = Color(red: 0.045, green: 0.04, blue: 0.085)
 
 @main struct DuelAtlasApp: App {
     @StateObject private var store: AtlasStore
@@ -54,7 +54,7 @@ struct HeroView: View {
                 Text(store.t("Recentes", "Recent")).tag("recent")
                 Text(store.t("Fixadas", "Pinned")).tag("custom")
             }.pickerStyle(.segmented)
-        }.padding(20).background(LinearGradient(colors: [.purple.opacity(0.25),background], startPoint: .topLeading, endPoint: .bottomTrailing),in: RoundedRectangle(cornerRadius: 24))
+        }.padding(20).background(LinearGradient(colors: [.purple.opacity(0.25),atlasBackground], startPoint: .topLeading, endPoint: .bottomTrailing),in: RoundedRectangle(cornerRadius: 24))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.1)))
             .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { float = true } } }
     }
@@ -109,7 +109,7 @@ struct CatalogView: View {
                 }
                 if filtered.count > limit { Button(store.t("Carregar mais", "Load more")) { limit += 120 }.frame(maxWidth: .infinity) }
             }.padding(16)
-        }.background(background).navigationTitle("Duel Atlas").navigationBarTitleDisplayMode(.inline)
+        }.background(atlasBackground).navigationTitle("Duel Atlas").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query,prompt: store.t("Nome, arquétipo ou ID", "Name, archetype or ID"))
             .onChange(of: query) { _,_ in limit = 120 }
             .toolbar { Button(store.state.language.uppercased()) { store.state.language = store.state.language == "pt" ? "en" : "pt" }.accessibilityIdentifier("language") }
@@ -155,7 +155,7 @@ struct CardDetails: View {
                     Text(store.t("Ligações por nomes citados no texto, nos dois sentidos.", "Links from names mentioned in either card's text.")).font(.caption).foregroundStyle(.secondary)
                     ForEach((store.relations[String(card.id)] ?? []).compactMap { store.map[$0] }) { related in Button(related.title(store.state.language) + " ↗") { card = related; store.viewed(related) } }
                 }.padding(22)
-            }.background(background).navigationTitle(store.t("Ver carta", "Card details")).navigationBarTitleDisplayMode(.inline)
+            }.background(atlasBackground).navigationTitle(store.t("Ver carta", "Card details")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(store.t("Fechar", "Close")) { dismiss() } }
         }
     }
@@ -174,7 +174,7 @@ struct DecksView: View {
                         .swipeActions { Button(role: .destructive) { pendingDelete = deck.id } label: { Image(systemName: "trash") } }
                 }
             } footer: { Text(store.t("Novas instalações não incluem decks pessoais. Importe seu backup ou carregue sua conta.", "New installations have no personal presets. Import a backup or load your account.")) }
-        }.scrollContentBackground(.hidden).background(background).navigationTitle(store.t("Meus decks", "My decks"))
+        }.scrollContentBackground(.hidden).background(atlasBackground).navigationTitle(store.t("Meus decks", "My decks"))
             .fileImporter(isPresented: $importing,allowedContentTypes: [.data,.json,.plainText]) { result in
                 do { let url = try result.get(); let granted = url.startAccessingSecurityScopedResource(); defer { if granted { url.stopAccessingSecurityScopedResource() } }; try store.importText(String(contentsOf: url,encoding: .utf8)) } catch { store.message = error.localizedDescription }
             }
@@ -211,7 +211,7 @@ struct DeckEditor: View {
                 Button(store.t("Duplicar", "Duplicate")) { var copy = deck; copy.id = UUID().uuidString; copy.name += " (2)"; store.state.decks.append(copy) }
                 if store.user != nil { Button(store.t("Salvar na nuvem", "Save to cloud")) { store.state.activeID = deckID; store.saveCloud() }.disabled(store.busy) }
             }
-        }.scrollContentBackground(.hidden).background(background).navigationTitle(store.t("Editar deck", "Deck editor"))
+        }.scrollContentBackground(.hidden).background(atlasBackground).navigationTitle(store.t("Editar deck", "Deck editor"))
     }
 }
 struct AccountView: View {

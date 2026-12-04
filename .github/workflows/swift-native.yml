@@ -27,11 +27,15 @@ jobs:
           PY
           cd swift-native
           xcodegen generate
+      - uses: actions/cache@v4
+        with:
+          path: swift-native/DerivedData/SourcePackages
+          key: swift-packages-${{ runner.os }}-${{ hashFiles('swift-native/project.yml') }}
       - name: Native unit and UI tests
         run: |
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin);print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
-          xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath swift-native/DerivedData -resultBundlePath swift-native/TestResults.xcresult CODE_SIGNING_ALLOWED=NO test > swift-native/test.log 2>&1 || { tail -100 swift-native/test.log; exit 1; }
+          xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath swift-native/DerivedData -resultBundlePath swift-native/TestResults.xcresult CODE_SIGNING_ALLOWED=NO test > swift-native/test.log 2>&1 || { grep -n "error:" swift-native/test.log || true; tail -50 swift-native/test.log; exit 1; }
       - name: Capture native Home
         run: |
           xcrun simctl launch "$DEVICE" com.yugiohtcg --reset-test-state

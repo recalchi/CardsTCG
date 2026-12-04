@@ -27,7 +27,7 @@ final class DeckRulesTests: XCTestCase {
         XCTAssertThrowsError(try DeckRules.parseYDK("#main\n999",cards:[1:normal]))
         XCTAssertThrowsError(try DeckRules.parseYDK("#extra\n1",cards:[1:normal]))
     }
-    @MainActor func testCatalogHomeAndPersistence() throws {
+    @MainActor func testCatalogHomeAndPersistence() async throws {
         let path = URL.temporaryDirectory.appending(path:UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:path) }
         let store = AtlasStore(storage:path)
