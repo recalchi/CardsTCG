@@ -6,6 +6,7 @@ import SceneKit
     static let cache = NSCache<NSNumber, UIImage>()
     func load(_ id: Int?) async {
         guard let id else { image = UIImage(named: "card-back"); return }
+        image = nil
         if let cached = Self.cache.object(forKey: NSNumber(value: id)) { image = cached; return }
         if let url = Bundle.main.url(forResource: String(id), withExtension: "jpg"), let local = UIImage(contentsOfFile: url.path) { image = local; return }
         do {

@@ -43,11 +43,12 @@ import GoogleSignIn
     func favorite(_ card: Card) { if state.favorites.contains(card.id) { state.favorites.removeAll { $0 == card.id } } else { state.favorites.append(card.id) } }
     func pin(_ card: Card, slot: Int) { while state.pins.count < 2 { state.pins.append(nil) }; state.pins[slot] = state.pins[slot] == card.id ? nil : card.id; state.heroMode = "custom" }
     var hero: [Card?] {
-        var pool = state.heroMode == "recent" ? state.recent : (active?.all ?? []) + state.recent
+        let heroDeck = ([active].compactMap { $0 } + state.decks).first { !$0.all.isEmpty }
+        var pool = state.heroMode == "recent" ? state.recent : (heroDeck?.all ?? []) + state.recent
         var seen = Set<Int>(); pool = pool.filter { map[$0] != nil && seen.insert($0).inserted }
         if state.heroMode == "custom" {
             let pins = Array((state.pins + [nil,nil]).prefix(2))
-            pool = (state.recent + (active?.all ?? [])).filter { !pins.contains($0) && map[$0] != nil }
+            pool = (state.recent + (heroDeck?.all ?? [])).filter { !pins.contains($0) && map[$0] != nil }
             var used = Set<Int>()
             return pins.map { pin in
                 if let pin, used.insert(pin).inserted, let card = map[pin] { return card }

@@ -179,7 +179,7 @@ struct DecksView: View {
                 do { let url = try result.get(); let granted = url.startAccessingSecurityScopedResource(); defer { if granted { url.stopAccessingSecurityScopedResource() } }; try store.importText(String(contentsOf: url,encoding: .utf8)) } catch { store.message = error.localizedDescription }
             }
             .confirmationDialog(store.t("Excluir este deck local? A nuvem não será apagada.", "Delete this local deck? Cloud copy is kept."),isPresented: Binding(get: { pendingDelete != nil },set: { if !$0 { pendingDelete = nil } })) {
-                Button(store.t("Excluir", "Delete"),role: .destructive) { store.state.decks.removeAll { $0.id == pendingDelete }; pendingDelete = nil }
+                Button(store.t("Excluir", "Delete"),role: .destructive) { store.state.decks.removeAll { $0.id == pendingDelete }; if store.state.activeID == pendingDelete { store.state.activeID = store.state.decks.first?.id ?? "" }; pendingDelete = nil }
             }
     }
 }
@@ -206,8 +206,8 @@ struct DeckEditor: View {
                     Text(store.t("Avisos de restrição TCG; o formato casual preserva sua lista. O editor não determina toda a legalidade competitiva.", "TCG restriction warnings; casual preserves your list. This is not a full tournament legality engine.")).font(.caption)
                     if let url = URL(string: store.banlist?.source ?? "") { Link(store.banlist?.title ?? "Konami",destination: url) }
                 }
-                ShareLink(item: DeckRules.ydk(deck)) { Label("YDK",systemImage: "square.and.arrow.up") }
-                ShareLink(item: String(data: (try? JSONEncoder().encode(deck)) ?? Data(), encoding: .utf8) ?? "") { Label("JSON",systemImage: "square.and.arrow.up") }
+                ExportFileButton(text: DeckRules.ydk(deck), filename: "DuelAtlas.ydk")
+                ExportFileButton(text: String(data: (try? JSONEncoder().encode(deck)) ?? Data(), encoding: .utf8) ?? "", filename: "DuelAtlas.json")
                 Button(store.t("Duplicar", "Duplicate")) { var copy = deck; copy.id = UUID().uuidString; copy.name += " (2)"; store.state.decks.append(copy) }
                 if store.user != nil { Button(store.t("Salvar na nuvem", "Save to cloud")) { store.state.activeID = deckID; store.saveCloud() }.disabled(store.busy) }
             }
@@ -232,7 +232,7 @@ struct AccountView: View {
                 if store.busy { ProgressView() }
             }.disabled(store.busy)
             Section(store.t("Backup local", "Local backup")) {
-                ShareLink(item: String(data: (try? JSONEncoder().encode(store.state.decks)) ?? Data(),encoding: .utf8) ?? "[]") { Label(store.t("Exportar decks JSON", "Export decks JSON"),systemImage: "square.and.arrow.up") }
+                ExportFileButton(text: String(data: (try? JSONEncoder().encode(store.state.decks)) ?? Data(),encoding: .utf8) ?? "[]", filename: "DuelAtlas-backup.json")
                 Text(store.t("Salve um backup antes de reinstalar ou trocar de assinatura. O app Swift mantém uma coleção própria; importe seus decks do app anterior.", "Back up before reinstalling or changing signing. Swift has its own collection; import your previous decks.")).font(.caption)
             }
             Section { Text("Duel Atlas Swift 2.0 · SwiftUI / SceneKit"); Text(store.t("Projeto de fã independente, não afiliado à Konami.", "Independent fan project, not affiliated with Konami.")).font(.caption) }
@@ -249,5 +249,28 @@ struct GuideView: View {
             Link(store.t("Regras oficiais Konami", "Official Konami rules"),destination: URL(string:"https://www.yugioh-card.com/en/rulebook/")!)
             if let url = URL(string: store.banlist?.source ?? "") { Link(store.banlist?.title ?? "Banlist",destination:url) }
         }.navigationTitle(store.t("Guia de duelo", "Duel guide"))
+    }
+}
+
+private struct SharedFile: Identifiable { let id = UUID(); let url: URL }
+private struct FileShareView: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+struct ExportFileButton: View {
+    @EnvironmentObject var store: AtlasStore
+    let text: String
+    let filename: String
+    @State private var share: SharedFile?
+    var body: some View {
+        Button { do {
+            let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appending(path: filename)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            share = SharedFile(url: url)
+        } catch { store.message = error.localizedDescription } } label: { Label(filename,systemImage: "square.and.arrow.up") }
+        .sheet(item: $share) { FileShareView(url: $0.url) }
     }
 }

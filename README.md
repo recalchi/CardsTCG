@@ -27,6 +27,10 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 - Português: 12.359 textos da base oficial Konami, 1.219 da YGOPRODeck, 1.127 traduções automáticas complementares identificadas, duas traduções editoriais e um aviso de texto indisponível para uma Ficha. Inglês original preservado; arte impressa permanece em inglês. Traduções automáticas ainda exigem revisão humana.
 - iPhone: instalação pelo Safari → Compartilhar → Adicionar à Tela de Início, com catálogo offline. Projeto nativo e pipeline macOS incluídos; IPA/TestFlight dependem de assinatura Apple. [Guia iOS](docs/IOS.md).
 
+## SwiftUI nativo para iPhone
+
+A implementação nativa fica em [`swift-native/`](swift-native/README.md): SwiftUI, SceneKit, catálogo offline, decks locais, Firebase, PT/EN e Home personalizada. O workflow **Native Swift iOS** testa no simulador e gera um IPA ARM64 **sem assinatura**, que exige assinatura pessoal para instalação. O guia inclui a alternativa gratuita pelo Windows/AltStore; não é necessário montar uma VM macOS para compilar.
+
 ## Recursos
 
 - **Catálogo bilíngue:** listagem geral como início, busca PT/EN, ID exato e arquétipo. Sincro e Xyz incluídos na base, com opção de exibir (ocultos inicialmente).
