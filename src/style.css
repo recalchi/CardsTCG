@@ -2147,6 +2147,14 @@ button.primary:hover {
   }
 }
 .hero-card {padding:0;border:0;background:transparent;cursor:pointer;}
+.topbar {height:calc(80px + env(safe-area-inset-top, 0px));padding-top:env(safe-area-inset-top, 0px);}
+.workspace {padding-bottom:calc(35px + env(safe-area-inset-bottom, 0px));}
+@media(max-width:650px){
+  .topbar {height:calc(65px + env(safe-area-inset-top, 0px));padding-top:env(safe-area-inset-top, 0px);}
+  .sidebar.open {top:calc(70px + env(safe-area-inset-top, 0px));}
+  .dialog-top {padding-top:calc(16px + env(safe-area-inset-top, 0px));height:auto;min-height:calc(64px + env(safe-area-inset-top, 0px));}
+  .card-dialog {padding-bottom:env(safe-area-inset-bottom, 0px);}
+}
 .hero-card img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
 .hero-card:disabled {opacity:1;cursor:default;}
 .home-preferences {display:flex;gap:14px;align-items:center;justify-content:space-between;margin:18px 0 28px;color:#aaa0bb;font-size:12px;}

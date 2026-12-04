@@ -43,8 +43,8 @@ with sync_playwright() as p:
     expect(page.locator('.hero-card.front')).to_have_attribute('data-card-id','55144522')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     Path('docs/screenshots').mkdir(exist_ok=True)
+    page.wait_for_timeout(1200)
     page.screenshot(path='docs/screenshots/home-iphone-size.png',full_page=False)
     assert not errors, errors
     print('PASS: recents, deck priority, pins, persistence, PT provenance, mobile layout, offline PWA')
     browser.close()
-

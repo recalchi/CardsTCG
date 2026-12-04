@@ -24,7 +24,7 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 ## Atualização 1.2
 
 - Home personalizada: duas cartas do deck selecionado, últimas visualizadas quando não há deck e opção de fixar manualmente.
-- Português: 12.359 textos da base oficial Konami, 1.219 da YGOPRODeck, 1.129 traduções automáticas complementares identificadas e uma tradução editorial. Inglês original preservado; arte impressa permanece em inglês. Traduções automáticas ainda exigem revisão humana.
+- Português: 12.359 textos da base oficial Konami, 1.219 da YGOPRODeck, 1.128 traduções automáticas complementares identificadas, uma tradução editorial e um aviso de texto indisponível para uma Ficha. Inglês original preservado; arte impressa permanece em inglês. Traduções automáticas ainda exigem revisão humana.
 - iPhone: instalação pelo Safari → Compartilhar → Adicionar à Tela de Início, com catálogo offline. Projeto nativo e pipeline macOS incluídos; IPA/TestFlight dependem de assinatura Apple. [Guia iOS](docs/IOS.md).
 
 ## Recursos
