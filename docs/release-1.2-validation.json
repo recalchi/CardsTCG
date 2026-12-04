@@ -6,5 +6,9 @@
   "catalogCount": 14708,
   "productionCatalogMatchesSource": true,
   "androidPhysicalDeviceTest": false,
-  "signedIpaAvailable": false
+  "signedIpaAvailable": false,
+  "iosSafeAreaSimulatorRun": "https://github.com/recalchi/CardsTCG/actions/runs/47237332818",
+  "iosSafeAreaScreenshot": "screenshots/iphone-simulator.png",
+  "productionWebKitOfflinePassed": true,
+  "productionEdgeRegressionPassed": true
 }

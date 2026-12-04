@@ -26,3 +26,9 @@ O workflow **iOS build** compila sem assinatura para simulador, instala, abre o 
 Para distribuição física é necessária uma equipe Apple Developer, certificado de distribuição e provisionamento do bundle. Configure a equipe no Xcode, crie o registro no App Store Connect, faça Product → Archive e distribua pelo TestFlight. Credenciais e certificados devem ficar no Keychain ou em secrets do CI, nunca no repositório ou no chat. A assinatura e o teste em aparelho físico continuam pendentes até a configuração dessa conta.
 
 Fontes: [Capacitor iOS v8](https://capacitorjs.com/docs/v8/ios), [distribuição Apple](https://help.apple.com/xcode/mac/current/en.lproj/dev7ccaf4d3c.html).
+
+## Captura verificada
+
+![Home no simulador iPhone com área segura](screenshots/iphone-simulator.png)
+
+Compilação, instalação e abertura no simulador: [execução macOS](https://github.com/recalchi/CardsTCG/actions/runs/47237332818). Login Google interativo e aparelho físico ainda não testados.
