@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "versionCode": 3,
+  "apkBytes": 25275894,
+  "apkSHA256": "d71f4191dc291c04ebf3dfe7cc4d49cffb9e2cbe75c70df7e624bf63ec6d1567",
+  "catalogCount": 14708,
+  "productionCatalogMatchesSource": true,
+  "androidPhysicalDeviceTest": false,
+  "signedIpaAvailable": false
+}

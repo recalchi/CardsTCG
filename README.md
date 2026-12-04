@@ -15,7 +15,7 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.2.0 — versão de teste (20 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.2.0-preview/DuelAtlas-1.2.0-debug.apk)
+[**Baixar APK Android 1.2.0 — versão de teste (25 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.2.0-preview/DuelAtlas-1.2.0-debug.apk)
 
 </div>
 
@@ -152,6 +152,8 @@ firebase.json        Hosting, headers e emulador
 `scripts/prepare_data.py` é a ferramenta de migração dos arquivos recuperados no workspace original; não é necessária para executar ou compilar um clone. `scripts/summaries.py` gera o conjunto editorial de resumos a partir dos textos revisados e do catálogo incluído.
 
 ## Validação
+
+A atualização 1.2 passou em 22 testes (97,75% das linhas dos módulos testados), E2E de Home/idiomas/offline em Edge e WebKit, e regressão do catálogo/3D/editor. Compilação nativa e abertura no simulador iOS concluídas; aparelho físico e IPA assinado permanecem pendentes. [Notas 1.2 e limites](docs/RELEASE-1.2.0-preview.md).
 
 Validação da base e atualização **1.1 (02/12/2026)**:
 
