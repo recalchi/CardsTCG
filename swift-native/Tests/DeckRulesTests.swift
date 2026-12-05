@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 @testable import DuelAtlasSwift
 final class DeckRulesTests: XCTestCase {
     let normal = Card(id: 1,name: "Normal",type: "Normal Monster",desc: "Text")
@@ -39,6 +40,12 @@ final class DeckRulesTests: XCTestCase {
         XCTAssertThrowsError(try DeckRules.add(collector,to:Deck(),section:"main"))
         XCTAssertTrue(store.recipes["23995348"]?.materials?.contains(89631139) == true)
         XCTAssertNotNil(Bundle.main.url(forResource:"atlas-card-room",withExtension:"wav"))
+        for file in ["password","input-name","duel-ground","pharaoh-palace"] {
+            let url = try XCTUnwrap(Bundle.main.url(forResource:file,withExtension:"mp3"))
+            let player = try AVAudioPlayer(contentsOf:url)
+            XCTAssertTrue(player.prepareToPlay())
+            XCTAssertGreaterThan(player.duration,170)
+        }
         let market = MarketStore()
         market.snapshot.entries["1"] = ["tcgplayer_price":"2","cardmarket_price":"0"]
         XCTAssertEqual(market.price(1,vendor:vendors[0],currency:"USD"),2)

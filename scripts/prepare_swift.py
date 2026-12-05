@@ -16,4 +16,5 @@ shutil.copytree(root/'ios/App/App/Assets.xcassets/AppIcon.appiconset',out/'Asset
 shutil.copy2(root/'ios/App/App/PrivacyInfo.xcprivacy',out/'PrivacyInfo.xcprivacy')
 print('Native resources prepared:',len(list(out.rglob('*'))))
 
-shutil.copy2(root/"public/audio/atlas-card-room.wav",out/"atlas-card-room.wav")
+for audio in (root/"public/audio").iterdir():
+ if audio.suffix in [".wav",".mp3"]: shutil.copy2(audio,out/audio.name)

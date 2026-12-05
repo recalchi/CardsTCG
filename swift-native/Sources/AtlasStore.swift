@@ -40,7 +40,7 @@ import GoogleSignIn
     }
     var active: Deck? { state.decks.first { $0.id == state.activeID } ?? state.decks.first }
     func newDeck() { var d = Deck(); d.name = t("Meu deck", "My deck"); state.decks.append(d); state.activeID = d.id }
-    func viewed(_ card: Card) { state.recent = Array(([card.id] + state.recent.filter { $0 != card.id }).prefix(20)) }
+    func viewed(_ card: Card) { CardTouchSound.shared.play(); state.recent = Array(([card.id] + state.recent.filter { $0 != card.id }).prefix(20)) }
     func favorite(_ card: Card) { if state.favorites.contains(card.id) { state.favorites.removeAll { $0 == card.id } } else { state.favorites.append(card.id) } }
     func pin(_ card: Card, slot: Int) { while state.pins.count < 2 { state.pins.append(nil) }; state.pins[slot] = state.pins[slot] == card.id ? nil : card.id; state.heroMode = "custom" }
     var hero: [Card?] {
