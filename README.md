@@ -15,11 +15,19 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.3.0 — versão de teste (35 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.3.0-preview/DuelAtlas-1.3.0-debug.apk)
+[**Baixar APK Android 1.4.0 — versão de teste (35 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.4.0-preview/DuelAtlas-1.4.0-debug.apk)
 
 </div>
 
 ![Catálogo do Duel Atlas](docs/screenshots/atlas-desktop.png)
+
+## Atualização 1.4 — interface compacta
+
+- Orçamento recolhido por padrão nos favoritos; expanda para editar quantidades e copiar o texto.
+- Blocos de preço clicáveis, incluindo Amazon US; EpicOne e LigaYuGiOh oferecem consulta externa. EpicOne possui modelo próprio de pedido de orçamento, sem envio automático nem preço inventado. A proteção da EpicOne e a Amazon bloquearam a verificação automatizada de ofertas.
+- Música aleatória na Home (Input Name Menu, Duel Ground ou Pharaoh’s Palace); Password nas cartas. Controles exclusivamente em Preferências, com volume, troca de trilha e efeitos independentes.
+- Transições de páginas e abertura de cartas, respeitando redução de movimento.
+- Ordenação por nome, número crescente/decrescente ou primeiro lançamento TCG conhecido. Número da carta não é cronologia; datas ausentes ficam ao final.
 
 ## Atualização 1.3 / Swift 2.0
 

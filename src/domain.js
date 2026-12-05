@@ -158,3 +158,18 @@ export function summaryFor(card, lang, summaries) {
   const desc = lang === "pt" ? card.desc_pt || card.desc : card.desc;
   return { reviewed: false, text: desc || "", watch: "" };
 }
+
+export function sortCards(cards,order='name',lang='pt'){
+ return [...cards].sort((a,b)=>{
+  if(order==='id-asc'||order==='id-desc'){
+   if(Boolean(a.catalog_only)!==Boolean(b.catalog_only))return a.catalog_only?1:-1;
+   return order==='id-asc'?a.id-b.id:b.id-a.id;
+  }
+  if(order==='release-asc'||order==='release-desc'){
+   const x=a.tcg_date,y=b.tcg_date;
+   if(!x||!y)return x?-1:y?1:a.id-b.id;
+   return (order==='release-asc'?x.localeCompare(y):y.localeCompare(x))||a.id-b.id;
+  }
+  return (lang==='pt'?a.name_pt||a.name:a.name).localeCompare(lang==='pt'?b.name_pt||b.name:b.name,lang);
+ });
+}

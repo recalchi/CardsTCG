@@ -1,5 +1,5 @@
 import {cardSound} from "./card-sound";
-import CardMusic from "./CardMusic";
+import CardMusic, {AudioScene} from "./CardMusic";
 import {PricePanel,DeckCostPanel,WishlistPanel,RelationDiagram} from "./Shopping";
 import React, {
   useState,
@@ -47,6 +47,7 @@ import {
   parseDeck,
   exportYdk,
   filterCards,
+  sortCards,
   summaryFor,
   deckCount,
   banViolations,
@@ -399,6 +400,7 @@ function App() {
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
     [view, setView] = useState("catalog"),
+    [sortOrder,setSortOrder] = useState("name"),
     [decks, setDecks] = useState([]),
     [activeId, setActiveId] = useState("chaos-ra"),
     [favorites, setFavorites] = useState([]),
@@ -489,6 +491,7 @@ function App() {
           relations,
           meta, recipes, audit,
         });
+        if (["name","id-asc","id-desc","release-asc","release-desc"].includes(saved?.sortOrder)) setSortOrder(saved.sortOrder);
         setDecks(restored);
         setActiveId(restored.some(d=>d.id===saved?.activeId)?saved.activeId:restored[0]?.id || "draft");
         setRecent(Array.isArray(saved?.recent)?saved.recent.filter(id=>map.has(id)).slice(0,20):[]);
@@ -526,13 +529,13 @@ function App() {
             lang,
             reduceMotion,
             density,
-            hideModern, activeId, recent, pinned, heroMode,
+            hideModern, activeId, recent, pinned, heroMode, sortOrder,
           }),
         );
       } catch {
         setToast(text[lang].storageError);
       }
-  }, [decks, favorites, lang, reduceMotion, density, hideModern, activeId, recent, pinned, heroMode, payload]);
+  }, [decks, favorites, lang, reduceMotion, density, hideModern, activeId, recent, pinned, heroMode, sortOrder, payload]);
   useEffect(() => {
     if (selected && dialog.current) {
       dialog.current.showModal();
@@ -592,8 +595,9 @@ function App() {
       restriction,
     ],
   );
+  const ordered = useMemo(()=>sortCards(filtered,sortOrder,lang),[filtered,sortOrder,lang]);
   const pageSize = density === "mini" ? 96 : density === "dense" ? 48 : 24,
-    shown = filtered.slice(page * pageSize, (page + 1) * pageSize);
+    shown = ordered.slice(page * pageSize, (page + 1) * pageSize);
   const selectors = useMemo(
     () =>
       payload
@@ -788,6 +792,8 @@ function App() {
           <button className="card-name" onClick={() => setSelected(c)}>
             {name(c)}
           </button>
+          {sortOrder.startsWith("release") && <small className="card-release">TCG · {c.tcg_date || (lang==='pt'?'Data indisponível':'Date unavailable')}</small>}
+          {sortOrder.startsWith("id") && <small className="card-release">{c.passcode || `ID ${c.id}`}</small>}
           <div className="tile-bottom">
             <span>
               {c.atk != null ? `ATK ${c.atk < 0 ? "?" : c.atk}` : raceLabel(c.race,lang)}
@@ -884,7 +890,7 @@ function App() {
             </button>
           </div>
         </header>
-        <main key={view} className="workspace enter">
+        <AudioScene scene={selected ? "card" : view === "catalog" ? "home" : null}/><main key={view} className="workspace enter">
           {view === "catalog" && (
             <>
               <section className="hero">
@@ -1141,6 +1147,9 @@ function App() {
                   </select>
                 </label>
               </div>
+              <label className="catalog-order">{lang==='pt'?'Ordenar por':'Sort by'}<select aria-label="Catalog order" value={sortOrder} onChange={e=>{setSortOrder(e.target.value);setPage(0);}}>
+              <option value="name">{lang==='pt'?'Nome A–Z':'Name A–Z'}</option><option value="id-asc">{lang==='pt'?'Número crescente':'Number ascending'}</option><option value="id-desc">{lang==='pt'?'Número decrescente':'Number descending'}</option><option value="release-asc">{lang==='pt'?'Lançamento TCG: antigo → novo':'TCG release: oldest first'}</option><option value="release-desc">{lang==='pt'?'Lançamento TCG: novo → antigo':'TCG release: newest first'}</option></select></label>
+              <p className="muted small">{lang==='pt'?'Número não indica cronologia. Datas refletem o primeiro lançamento TCG disponível; sem data ao final.':'Numbers are not chronological. Dates reflect the first known TCG release; undated cards appear last.'}</p>
               {shown.length ? (
                 grid(shown)
               ) : (
@@ -1572,7 +1581,7 @@ function App() {
             <>
               <div className="eyebrow">YOUR EXPERIENCE</div>
               <h1 className="page-title">{t("settings")}</h1>
-              <div className="settings-grid">
+              <div className="settings-grid"><CardMusic lang={lang}/>
                 <section className="panel">
                   <h2>{t("language")}</h2>
                   <div className="scope-tabs">
@@ -1737,7 +1746,7 @@ function App() {
               </button>
             </div>
           </div>
-          <CardMusic lang={lang}/><div className="detail-layout">
+          <div className="detail-layout">
             <div className="detail-art">
               <div className="detail-orbit" />
               {three ? (

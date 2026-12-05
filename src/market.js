@@ -9,16 +9,19 @@ export function amount(value){const n=Number(value);return Number.isFinite(n)&&n
 export function convert(value,from,to,fx){if(value===null)return null;if(from===to)return value;const rates={USD:1,...fx?.rates};return rates[from]>0&&rates[to]>0?value/rates[from]*rates[to]:null;}
 export function deckCost(ids,entries,source,currency,fx){let total=0,missing=0;const vendor=SOURCES.find(s=>s.key===source);for(const id of ids){const price=convert(amount(entries[id]?.[source]),vendor?.currency,currency,fx);if(price===null)missing++;else total+=price;}return{total,missing,priced:ids.length-missing,count:ids.length};}
 export function purchaseText(cards,prefs={},lang='pt',template='quote'){
- const pt=lang==='pt';const start=template==='short'?(pt?'Lista de compra:':'Shopping list:'):pt?'Olá! Gostaria de solicitar um orçamento para os cards originais de Yu-Gi-Oh! abaixo:':'Hello! Please quote the following genuine Yu-Gi-Oh! cards:';
+ const pt=lang==='pt';const start=template==='epicone'?(pt?'Olá, equipe EpicOne! Gostaria de um orçamento para estas cartas originais de Yu-Gi-Oh!:':'Hello EpicOne team! Please quote these genuine Yu-Gi-Oh! cards:'):template==='short'?(pt?'Lista de compra:':'Shopping list:'):pt?'Olá! Gostaria de solicitar um orçamento para os cards originais de Yu-Gi-Oh! abaixo:':'Hello! Please quote the following genuine Yu-Gi-Oh! cards:';
  const lines=cards.map(c=>{const p=prefs[c.id]||{};const qty=Math.max(1,Math.min(99,Math.trunc(Number(p.quantity)||1)));return `${qty}x ${pt?(c.name_pt||c.name):c.name}${pt&&c.name_pt!==c.name?' / '+c.name:''} | ${c.passcode?'Senha / Passcode '+c.passcode:'ID '+c.id} | ${p.edition|| (pt?'edição a combinar':'printing flexible')} | ${p.language||'PT/EN'} | ${p.condition||'NM/LP'}`;});
  return [start,'',...lines,'',pt?'Por favor, informe disponibilidade, código da edição, idioma, condição, preço unitário, total e frete para meu CEP. Envie fotos reais das cartas. Não substitua edições sem confirmar comigo.':'Please confirm stock, set code, language, condition, unit prices, total and shipping to my postal code. Please send actual photos. Do not substitute printings without confirmation.'].join('\n');
 }
 export function marketLinks(card,edition=''){
  const q=encodeURIComponent(`${card.name} ${edition}`.trim());return [
- {name:'LigaYuGiOh · Brasil',url:`https://www.ligayugioh.com.br/?view=cards/card&card=${encodeURIComponent(card.name)}`,currency:'BRL',research:true},
- {name:'TCGplayer',url:`https://www.tcgplayer.com/search/yugioh/product?productLineName=yugioh&q=${q}&view=grid`,currency:'USD'},
- {name:'Cardmarket',url:`https://www.cardmarket.com/en/YuGiOh/Products/Search?searchString=${q}`,currency:'EUR'},
- {name:'eBay',url:`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent('Yu-Gi-Oh '+card.name+' '+edition)}`,currency:'USD'},
+ {key:'cardmarket_price',name:'Cardmarket',url:`https://www.cardmarket.com/en/YuGiOh/Products/Search?searchString=${q}`,currency:'EUR'},
+ {key:'tcgplayer_price',name:'TCGplayer',url:`https://www.tcgplayer.com/search/yugioh/product?productLineName=yugioh&q=${q}&view=grid`,currency:'USD'},
+ {key:'ebay_price',name:'eBay',url:`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent('Yu-Gi-Oh '+card.name+' '+edition)}`,currency:'USD'},
+ {key:'amazon_price',name:'Amazon US',url:`https://www.amazon.com/s?k=${encodeURIComponent('Yu-Gi-Oh '+card.name+' '+edition)}`,currency:'USD'},
+ {key:'coolstuffinc_price',name:'CoolStuffInc',url:'https://www.coolstuffinc.com/',currency:'USD'},
+ {key:'epicone',name:'EpicOne · Brasil',url:'https://www.epicone.com.br/',currency:'BRL',research:true},
+ {key:'liga',name:'LigaYuGiOh · Brasil',url:`https://www.ligayugioh.com.br/?view=cards/card&card=${encodeURIComponent(card.name)}`,currency:'BRL',research:true},
  ];
 }
 let baselinePromise,fxPromise;const memory=new Map();
