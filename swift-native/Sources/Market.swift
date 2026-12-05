@@ -60,35 +60,73 @@ struct MarketView: View {
         components.queryItems = (components.queryItems ?? []) + [URLQueryItem(name:key,value:(card?.name ?? "") + " " + edition)]
         return components.url!
     }
+    private var selectedVendors: [Vendor] { vendors.filter { card != nil || $0.id == source } }
+    private var printingCodes: [String] { Array(Set((card?.card_sets ?? []).compactMap { $0.set_code })).sorted() }
+    private var stamp: String { store.t("Consulta", "Retrieved") + ": " + market.snapshot.checkedAt + " · FX: " + (market.fx?.date ?? "—") }
     var body: some View {
         VStack(alignment: .leading,spacing: 12) {
             Text(card == nil ? store.t("Custo estimado do deck", "Estimated deck cost") : store.t("Identificação e mercado", "Identification and market")).font(.headline)
-            if let card {
-                Text("ID / Passcode: \(card.passcode ?? String(card.id))").textSelection(.enabled)
-                if let cid = card.konami_id { Link("Konami #\(cid)",destination:URL(string:"https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=\(cid)&request_locale=\(store.state.language)")!) }
-                Picker(store.t("Edição para pesquisar", "Printing to research"),selection:$edition) {
-                    Text(store.t("Qualquer edição", "Any printing")).tag("")
-                    ForEach(Array(Set((card.card_sets ?? []).compactMap { $0.set_code })).sorted(),id: \.self) { Text($0).tag($0) }
-                }
+            identification
+            controls
+            quotes
+            refreshControls
+            disclosure
+            links
+        }
+        .task { await market.loadFX() }
+        .onChange(of:card?.id) { _,_ in edition = "" }
+    }
+    @ViewBuilder private var identification: some View {
+        if let card {
+            Text("ID / Passcode: \(card.passcode ?? String(card.id))").textSelection(.enabled)
+            if let cid = card.konami_id {
+                let url = "https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=\(cid)&request_locale=\(store.state.language)"
+                Link("Konami #\(cid)",destination:URL(string:url)!)
             }
-            Picker(store.t("Moeda", "Currency"),selection:$currency) { ForEach(["BRL","USD","EUR","GBP","CAD"],id: \.self) { Text($0).tag($0) } }
-            if card == nil { Picker(store.t("Fonte", "Source"),selection:$source) { ForEach(vendors) { Text($0.name).tag($0.id) } } }
-            ForEach(vendors.filter { card != nil || $0.id == source }) { vendor in
-                let values = ids.compactMap { market.price($0,vendor:vendor,currency:currency) }
-                HStack { Text(vendor.name); Spacer(); Text(values.isEmpty ? "—" : values.reduce(0,+).formatted(.currency(code:currency))).bold() }
-                if card == nil { Text("\(values.count)/\(ids.count) " + store.t("cópias com preço; total parcial se faltarem valores.", "copies priced; partial total when values are missing.")).font(.caption) }
+            Picker(store.t("Edição para pesquisar", "Printing to research"),selection:$edition) {
+                Text(store.t("Qualquer edição", "Any printing")).tag("")
+                ForEach(printingCodes,id: \.self) { code in Text(code).tag(code) }
             }
-            Button(store.t("Atualizar referências", "Refresh references")) { Task { await market.refresh(ids) } }.disabled(market.busy || ids.isEmpty)
-            if market.busy { ProgressView() }
-            if market.failed { Text(store.t("Falha na consulta; mantida a referência anterior.", "Refresh failed; previous reference retained.")).foregroundStyle(.orange) }
+        }
+    }
+    @ViewBuilder private var controls: some View {
+        Picker(store.t("Moeda", "Currency"),selection:$currency) {
+            ForEach(["BRL","USD","EUR","GBP","CAD"],id: \.self) { code in Text(code).tag(code) }
+        }
+        if card == nil {
+            Picker(store.t("Fonte", "Source"),selection:$source) { ForEach(vendors) { vendor in Text(vendor.name).tag(vendor.id) } }
+        }
+    }
+    private var quotes: some View {
+        ForEach(selectedVendors) { vendor in quoteRow(vendor) }
+    }
+    private func quoteRow(_ vendor: Vendor) -> some View {
+        let values: [Double] = ids.compactMap { market.price($0,vendor:vendor,currency:currency) }
+        let total: Double = values.reduce(0.0) { $0 + $1 }
+        let formatted = values.isEmpty ? "—" : total.formatted(.currency(code:currency))
+        let coverage = "\(values.count)/\(ids.count) " + store.t("cópias com preço; total parcial se faltarem valores.", "copies priced; partial total when values are missing.")
+        return VStack(alignment: .leading) {
+            HStack { Text(vendor.name); Spacer(); Text(formatted).bold() }
+            if card == nil { Text(coverage).font(.caption) }
+        }
+    }
+    @ViewBuilder private var refreshControls: some View {
+        Button(store.t("Atualizar referências", "Refresh references")) { Task { await market.refresh(ids) } }.disabled(market.busy || ids.isEmpty)
+        if market.busy { ProgressView() }
+        if market.failed { Text(store.t("Falha na consulta; mantida a referência anterior.", "Refresh failed; previous reference retained.")).foregroundStyle(.orange) }
+    }
+    private var disclosure: some View {
+        VStack(alignment: .leading) {
             Text(store.t("Referências via YGOPRODeck; não são preços oficiais Konami nem ofertas da edição escolhida. Frete, impostos, idioma e condição não incluídos. Zero = indisponível.", "References via YGOPRODeck; not official Konami prices or selected-printing offers. Shipping, taxes, language and condition excluded. Zero = unavailable.")).font(.caption).foregroundStyle(.secondary)
-            Text(store.t("Consulta", "Retrieved") + ": " + market.snapshot.checkedAt + " · FX: " + (market.fx?.date ?? "—")).font(.caption2)
-            if card != nil {
-                Link("LigaYuGiOh · Brasil",destination:link("https://www.ligayugioh.com.br/?view=cards/card"))
-                Link("TCGplayer",destination:link("https://www.tcgplayer.com/search/yugioh/product"))
-                Link("Cardmarket",destination:link("https://www.cardmarket.com/en/YuGiOh/Products/Search"))
-                Link("eBay",destination:link("https://www.ebay.com/sch/i.html"))
-            }
-        }.task { await market.loadFX() }.onChange(of:card?.id) { _,_ in edition = "" }
+            Text(stamp).font(.caption2)
+        }
+    }
+    @ViewBuilder private var links: some View {
+        if card != nil {
+            Link("LigaYuGiOh · Brasil",destination:link("https://www.ligayugioh.com.br/?view=cards/card"))
+            Link("TCGplayer",destination:link("https://www.tcgplayer.com/search/yugioh/product"))
+            Link("Cardmarket",destination:link("https://www.cardmarket.com/en/YuGiOh/Products/Search"))
+            Link("eBay",destination:link("https://www.ebay.com/sch/i.html"))
+        }
     }
 }
