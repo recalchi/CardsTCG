@@ -2,7 +2,7 @@ import json,os,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as p:
- browser=p.chromium.launch(channel='msedge',headless=True)
+ browser=p.webkit.launch(headless=True) if os.environ.get('ATLAS_BROWSER')=='webkit' else p.chromium.launch(channel='msedge',headless=True)
  context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
  context.add_init_script("window.testAudio=[];const NativeAudio=window.Audio;window.Audio=function(...args){const a=new NativeAudio(...args);window.testAudio.push(a);return a;}")
  page=context.new_page()
@@ -43,5 +43,5 @@ with sync_playwright() as p:
  expect(page.get_by_label('Trilha da carta')).to_have_value('input-name')
  expect(page.get_by_role('button',name='♫ Ativar música',exact=True)).to_be_visible()
  assert not errors,errors
- Path('deliverables/shopping-audio-e2e.json').write_text(json.dumps({'passed':True,'viewport':'390x844','audioPlayed':True,'trackSwitch':True,'mutePersisted':True,'wishlistQuantityAndEdition':True,'fusionDiagram':True,'errors':errors}))
+ Path('deliverables/shopping-audio-e2e.json').write_text(json.dumps({'passed':True,'engine':os.environ.get('ATLAS_BROWSER','chromium'),'viewport':'390x844','audioPlayed':True,'trackSwitch':True,'mutePersisted':True,'wishlistQuantityAndEdition':True,'fusionDiagram':True,'errors':errors}))
  browser.close()

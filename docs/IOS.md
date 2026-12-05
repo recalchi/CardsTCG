@@ -32,3 +32,9 @@ Fontes: [Capacitor iOS v8](https://capacitorjs.com/docs/v8/ios), [distribuição
 ![Home no simulador iPhone com área segura](screenshots/iphone-simulator.png)
 
 Compilação, instalação e abertura no simulador: [execução macOS](https://github.com/recalchi/CardsTCG/actions/runs/47237332818). Login Google interativo e aparelho físico ainda não testados.
+
+## Atualização de áudio e compra (1.3 web / 2.0 Swift)
+
+Password é a trilha padrão ao abrir cartas. O seletor oferece os outros três remasters fornecidos e Sala das cartas. O volume e o silêncio são salvos, e os efeitos de toque têm controle separado. O navegador pode exigir tocar em “Tocar música” por sua política de autoplay. A música não continua com a carta fechada ou o app em segundo plano.
+
+As versões Swift e web guardam coleções locais separadas. Exporte/importе JSON ou YDK para migrar decks; favoritos da web não migram automaticamente para o Swift. A lista de desejo pode ser copiada e compartilhada como texto.
