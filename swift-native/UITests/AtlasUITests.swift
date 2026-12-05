@@ -5,9 +5,9 @@ final class AtlasUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Duel Atlas"].waitForExistence(timeout:30))
         app.swipeDown()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout:10)); search.tap(); search.typeText("10000010")
+        XCTAssertTrue(search.waitForExistence(timeout:10)); search.tap(); search.typeText("10000010\n")
         let card = app.buttons["card-10000010"]
-        if !card.isHittable { app.swipeUp() }
+        XCTAssertTrue(card.waitForExistence(timeout:20))
         XCTAssertTrue(card.waitForExistence(timeout:10)); card.tap()
         let toggle = app.buttons["toggle3D"]
         if !toggle.isHittable { app.swipeUp() }

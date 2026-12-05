@@ -6,12 +6,13 @@ struct WishlistView: View {
     @AppStorage("wishlistChoices") private var saved = "{}"
     @State private var choices: [String: WishChoice] = [:]
     @State private var short = false
+    @State private var epicone = false
     var cards: [Card] { store.state.favorites.compactMap { store.map[$0] } }
     func choice(_ id: Int) -> Binding<WishChoice> {
         Binding(get: { choices[String(id)] ?? WishChoice() }, set: { choices[String(id)] = $0; if let data = try? JSONEncoder().encode(choices) { saved = String(decoding: data,as: UTF8.self) } })
     }
     var text: String {
-        let heading = short ? store.t("Lista de compra:", "Shopping list:") : store.t("Olá! Gostaria de um orçamento para estas cartas originais de Yu-Gi-Oh!:", "Hello! Please quote these genuine Yu-Gi-Oh! cards:")
+        let heading = epicone ? store.t("Olá, equipe EpicOne! Gostaria de um orçamento:", "Hello EpicOne team! Please send a quote:") : short ? store.t("Lista de compra:", "Shopping list:") : store.t("Olá! Gostaria de um orçamento para estas cartas originais de Yu-Gi-Oh!:", "Hello! Please quote these genuine Yu-Gi-Oh! cards:")
         let lines = cards.map { card -> String in
             let pref = choices[String(card.id)] ?? WishChoice()
             let edition = pref.edition.isEmpty ? store.t("Edição a combinar", "Any printing") : pref.edition
@@ -33,6 +34,7 @@ struct WishlistView: View {
                 }
             }
             Section {
+                Toggle("EpicOne",isOn:$epicone)
                 Toggle(store.t("Lista direta", "Short list"),isOn: $short)
                 Text(text).textSelection(.enabled)
                 Button(store.t("Copiar lista de compra", "Copy purchase list")) { UIPasteboard.general.string = text; store.message = store.t("Lista copiada", "List copied") }.disabled(cards.isEmpty)

@@ -10,6 +10,7 @@ import GoogleSignIn
     @Published var message: String?
     @Published var user: User?
     @Published var busy = false
+    @Published var cardOpen = false
     var map: [Int: Card] = [:]
     var banlist: Banlist?
     var relations: [String: [Int]] = [:]

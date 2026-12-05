@@ -8,6 +8,7 @@ struct Card: Codable, Identifiable, Hashable {
     var name_pt: String?
     var desc_pt: String?
     var pt_source: String?
+    var tcg_date: String?
     var catalog_only: Bool?
     var aliases: [String]?
     var passcode: String?
@@ -91,3 +92,21 @@ enum DeckRules {
 }
 
 struct CardPrinting: Codable, Hashable { var set_name: String?; var set_code: String?; var set_rarity: String? }
+
+enum CardOrdering {
+    static func sorted(_ cards: [Card],by order: String,language: String) -> [Card] {
+        cards.sorted { a,b in
+            if order.hasPrefix("id-") {
+                if (a.catalog_only == true) != (b.catalog_only == true) { return a.catalog_only != true }
+                return order == "id-asc" ? a.id < b.id : a.id > b.id
+            }
+            if order.hasPrefix("release-") {
+                guard let x = a.tcg_date else { return b.tcg_date == nil ? a.id < b.id : false }
+                guard let y = b.tcg_date else { return true }
+                if x == y { return a.id < b.id }
+                return order == "release-asc" ? x < y : x > y
+            }
+            return a.title(language).localizedStandardCompare(b.title(language)) == .orderedAscending
+        }
+    }
+}

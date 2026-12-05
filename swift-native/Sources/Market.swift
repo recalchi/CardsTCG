@@ -69,9 +69,9 @@ struct MarketView: View {
             identification
             controls
             quotes
+            if card != nil { Link(destination:URL(string:"https://www.epicone.com.br/")!) { HStack { Text("EpicOne · Brasil ↗"); Spacer(); Text(store.t("Consultar orçamento", "Request quote")) } }.padding(12).background(.purple.opacity(0.12),in:RoundedRectangle(cornerRadius:12)) }
             refreshControls
             disclosure
-            links
         }
         .task { await market.loadFX() }
         .onChange(of:card?.id) { _,_ in edition = "" }
@@ -106,7 +106,9 @@ struct MarketView: View {
         let formatted = values.isEmpty ? "—" : total.formatted(.currency(code:currency))
         let coverage = "\(values.count)/\(ids.count) " + store.t("cópias com preço; total parcial se faltarem valores.", "copies priced; partial total when values are missing.")
         return VStack(alignment: .leading) {
-            HStack { Text(vendor.name); Spacer(); Text(formatted).bold() }
+            if card != nil {
+                Link(destination:vendorURL(vendor)) { HStack { Text(vendor.name + " ↗"); Spacer(); Text(formatted).bold() } }.padding(12).background(.purple.opacity(0.12),in:RoundedRectangle(cornerRadius:12))
+            } else { HStack { Text(vendor.name); Spacer(); Text(formatted).bold() } }
             if card == nil { Text(coverage).font(.caption) }
         }
     }
@@ -121,12 +123,15 @@ struct MarketView: View {
             Text(stamp).font(.caption2)
         }
     }
-    @ViewBuilder private var links: some View {
-        if card != nil {
-            Link("LigaYuGiOh · Brasil",destination:link("https://www.ligayugioh.com.br/?view=cards/card"))
-            Link("TCGplayer",destination:link("https://www.tcgplayer.com/search/yugioh/product"))
-            Link("Cardmarket",destination:link("https://www.cardmarket.com/en/YuGiOh/Products/Search"))
-            Link("eBay",destination:link("https://www.ebay.com/sch/i.html"))
+    private func vendorURL(_ vendor: Vendor) -> URL {
+        if vendor.id == "amazon_price" {
+            var url = URLComponents(string:"https://www.amazon.com/s")!
+            url.queryItems = [URLQueryItem(name:"k",value:"Yu-Gi-Oh " + (card?.name ?? "") + " " + edition)]
+            return url.url!
         }
+        if vendor.id == "coolstuffinc_price" { return URL(string:"https://www.coolstuffinc.com/")! }
+        if vendor.id == "cardmarket_price" { return link("https://www.cardmarket.com/en/YuGiOh/Products/Search") }
+        if vendor.id == "ebay_price" { return link("https://www.ebay.com/sch/i.html") }
+        return link("https://www.tcgplayer.com/search/yugioh/product")
     }
 }

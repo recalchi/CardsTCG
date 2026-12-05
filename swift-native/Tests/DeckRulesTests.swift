@@ -28,6 +28,12 @@ final class DeckRulesTests: XCTestCase {
         XCTAssertThrowsError(try DeckRules.parseYDK("#main\n999",cards:[1:normal]))
         XCTAssertThrowsError(try DeckRules.parseYDK("#extra\n1",cards:[1:normal]))
     }
+    func testReleaseOrderIsNotPasscodeOrder() {
+        var a = normal; a.tcg_date = "2020-01-01"
+        var b = fusion; b.tcg_date = "2001-01-01"
+        XCTAssertEqual(CardOrdering.sorted([a,b],by:"release-asc",language:"en").map { $0.id },[2,1])
+        XCTAssertEqual(CardOrdering.sorted([a,b],by:"id-asc",language:"en").map { $0.id },[1,2])
+    }
     @MainActor func testCollectorSearchRecipesAndMusic() async throws {
         let path = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let store = AtlasStore(storage: path)

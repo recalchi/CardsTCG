@@ -17,13 +17,15 @@ private let atlasBackground = Color(red: 0.045, green: 0.04, blue: 0.085)
 }
 struct RootView: View {
     @EnvironmentObject var store: AtlasStore
+    @State private var tab = 0
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     var body: some View {
-        TabView {
-            NavigationStack { CatalogView() }.tabItem { Label("Atlas", systemImage: "square.grid.3x3") }
-            NavigationStack { DecksView() }.tabItem { Label(store.t("Meus decks", "My decks"), systemImage: "rectangle.stack") }
-            NavigationStack { GuideView() }.tabItem { Label(store.t("Guia", "Guide"), systemImage: "book") }
-            NavigationStack { AccountView() }.tabItem { Label(store.t("Conta", "Account"), systemImage: "person.crop.circle") }
-        }.alert(store.message ?? "", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) { Button("OK") { store.message = nil } }
+        TabView(selection: $tab) {
+            NavigationStack { CatalogView() }.tabItem { Label("Atlas", systemImage: "square.grid.3x3") }.tag(0)
+            NavigationStack { DecksView() }.tabItem { Label(store.t("Meus decks", "My decks"), systemImage: "rectangle.stack") }.tag(1)
+            NavigationStack { GuideView() }.tabItem { Label(store.t("Guia", "Guide"), systemImage: "book") }.tag(2)
+            NavigationStack { AccountView() }.tabItem { Label(store.t("Conta", "Account"), systemImage: "person.crop.circle") }.tag(3)
+        }.overlay { GlobalSoundtrack(tab:tab) }.animation(reduceMotion ? nil : .easeInOut(duration:0.22),value:tab).alert(store.message ?? "", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) { Button("OK") { store.message = nil } }
     }
 }
 struct HeroView: View {
@@ -62,6 +64,7 @@ struct HeroView: View {
 struct CatalogView: View {
     @EnvironmentObject var store: AtlasStore
     @State private var query = ""
+    @AppStorage("catalogSort") private var sortOrder = "name"
     @State private var category = ""
     @State private var restriction = ""
     @State private var modern = false
@@ -69,17 +72,18 @@ struct CatalogView: View {
     @State private var selected: Card?
     @State private var limit = 120
     var filtered: [Card] {
-        store.cards.filter { card in
+        let matching = store.cards.filter { card in
             card.matches(query) &&
             (category.isEmpty || card.type.contains(category)) && (modern || !restriction.isEmpty || !card.isModern) &&
             (!onlyFavorites || store.state.favorites.contains(card.id)) && (restriction.isEmpty || store.restriction(card.id) == restriction)
         }
+        return CardOrdering.sorted(matching,by:sortOrder,language:store.state.language)
     }
-    func open(_ card: Card) { store.viewed(card); selected = card }
+    func open(_ card: Card) { store.viewed(card); store.cardOpen = true; selected = card }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HeroView(open: open)
+                if query.isEmpty { HeroView(open: open) }
                 Text(store.t("Atlas de cartas", "Card atlas")).font(.title.bold())
                 HStack {
                     Picker(store.t("Categoria", "Category"), selection: $category) {
@@ -89,6 +93,14 @@ struct CatalogView: View {
                     Spacer()
                     Picker("Grade / Grid", selection: $store.state.density) { ForEach(2...5,id: \.self) { Text("\($0) ▦").tag($0) } }.accessibilityIdentifier("density")
                 }
+                Picker(store.t("Ordenar por", "Sort by"),selection:$sortOrder) {
+                    Text(store.t("Nome A–Z", "Name A–Z")).tag("name")
+                    Text(store.t("Número crescente", "Number ascending")).tag("id-asc")
+                    Text(store.t("Número decrescente", "Number descending")).tag("id-desc")
+                    Text(store.t("Lançamento TCG: antigo → novo", "TCG release: oldest first")).tag("release-asc")
+                    Text(store.t("Lançamento TCG: novo → antigo", "TCG release: newest first")).tag("release-desc")
+                }
+                Text(store.t("Número não indica cronologia. Primeiro lançamento TCG conhecido; sem data ao final.", "Numbers are not chronological. First known TCG release; undated cards last.")).font(.caption).foregroundStyle(.secondary)
                 Toggle(store.t("Incluir Sincro e Xyz", "Include Synchro and Xyz"), isOn: $modern)
                 HStack {
                     Toggle(store.t("Favoritas", "Favorites"), isOn: $onlyFavorites)
@@ -110,11 +122,11 @@ struct CatalogView: View {
                 }
                 if filtered.count > limit { Button(store.t("Carregar mais", "Load more")) { limit += 120 }.frame(maxWidth: .infinity) }
             }.padding(16)
-        }.background(atlasBackground).navigationTitle("Duel Atlas").navigationBarTitleDisplayMode(.inline)
+        }.accessibilityIdentifier("catalog-scroll").scrollDismissesKeyboard(.immediately).background(atlasBackground).navigationTitle("Duel Atlas").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query,prompt: store.t("Nome, arquétipo ou ID", "Name, archetype or ID"))
             .onChange(of: query) { _,_ in limit = 120 }
             .toolbar { Button(store.state.language.uppercased()) { store.state.language = store.state.language == "pt" ? "en" : "pt" }.accessibilityIdentifier("language") }
-            .sheet(item: $selected) { CardDetails(card: $0) }
+            .sheet(item: $selected,onDismiss: { store.cardOpen = false }) { CardDetails(card: $0) }
     }
 }
 struct CardDetails: View {
@@ -128,11 +140,11 @@ struct CardDetails: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading,spacing: 18) {
-                    CardMusicControls()
                     if three { ThreeCardView(card: card) } else { CardImage(card: card).frame(maxWidth: .infinity).frame(height: 360) }
                     Button(three ? store.t("Imagem 2D", "2D image") : store.t("Inspecionar em 3D", "Inspect in 3D")) { three.toggle() }.accessibilityIdentifier("toggle3D").frame(maxWidth: .infinity)
                     Text(store.label(card.type)).font(.caption.bold()).foregroundStyle(accent)
                     Text(card.title(store.state.language)).font(.largeTitle.bold())
+                    Text("TCG: " + (card.tcg_date ?? store.t("data indisponível", "date unavailable"))).font(.caption).foregroundStyle(.secondary)
                     if store.state.language == "pt" { Text(card.name).font(.subheadline).foregroundStyle(.secondary) }
                     Text([card.attribute.map(store.label),card.race.map(store.label),card.level.map { "★ \($0)" }].compactMap { $0 }.joined(separator: " · "))
                     if let atk = card.atk { Text("ATK \(atk < 0 ? "?" : String(atk)) / DEF \(card.def.map { $0 < 0 ? "?" : String($0) } ?? "—")").bold() }
@@ -224,6 +236,7 @@ struct AccountView: View {
     @EnvironmentObject var store: AtlasStore
     var body: some View {
         Form {
+            Section(store.t("Música e efeitos", "Music and effects")) { CardMusicControls() }
             Section("PT / EN") { Picker("Idioma / Language",selection: $store.state.language) { Text("Português").tag("pt"); Text("English").tag("en") } }
             Section("Firebase") {
                 if let user = store.user {
