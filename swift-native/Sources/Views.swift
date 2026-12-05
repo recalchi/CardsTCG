@@ -70,7 +70,7 @@ struct CatalogView: View {
     @State private var limit = 120
     var filtered: [Card] {
         store.cards.filter { card in
-            (query.isEmpty || String(card.id) == query || (card.name + " " + (card.name_pt ?? "") + " " + (card.archetype ?? "")).localizedStandardContains(query)) &&
+            (query.isEmpty || Int(query) == card.id || (card.name + " " + (card.name_pt ?? "") + " " + (card.archetype ?? "") + " " + (card.aliases ?? []).joined(separator: " ") + " " + (card.card_sets ?? []).compactMap { $0.set_code }.joined(separator: " ")).localizedStandardContains(query)) &&
             (category.isEmpty || card.type.contains(category)) && (modern || !restriction.isEmpty || !card.isModern) &&
             (!onlyFavorites || store.state.favorites.contains(card.id)) && (restriction.isEmpty || store.restriction(card.id) == restriction)
         }
@@ -127,6 +127,7 @@ struct CardDetails: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading,spacing: 18) {
+                    CardMusicControls()
                     if three { ThreeCardView(card: card) } else { CardImage(card: card).frame(maxWidth: .infinity).frame(height: 360) }
                     Button(three ? store.t("Imagem 2D", "2D image") : store.t("Inspecionar em 3D", "Inspect in 3D")) { three.toggle() }.accessibilityIdentifier("toggle3D").frame(maxWidth: .infinity)
                     Text(store.label(card.type)).font(.caption.bold()).foregroundStyle(accent)

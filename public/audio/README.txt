@@ -1,0 +1,1 @@
+Sala das cartas / Card room: original procedural composition created for Duel Atlas. No samples or transcription from Yu-Gi-Oh! Forbidden Memories. Source: scripts/generate_card_music.py. 24-second mono PCM loop. Covered by the repository license.

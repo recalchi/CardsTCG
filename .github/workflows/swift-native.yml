@@ -38,9 +38,22 @@ jobs:
           xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath swift-native/DerivedData -resultBundlePath swift-native/TestResults.xcresult CODE_SIGNING_ALLOWED=NO test > swift-native/test.log 2>&1 || { grep -n "error:" swift-native/test.log || true; tail -50 swift-native/test.log; exit 1; }
       - name: Capture native Home
         run: |
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" swift-native/DerivedData/Build/Products/Debug-iphonesimulator/DuelAtlasSwift.app
+          xcrun simctl terminate "$DEVICE" com.yugiohtcg || true
           xcrun simctl launch "$DEVICE" com.yugiohtcg --reset-test-state
           sleep 5
           xcrun simctl io "$DEVICE" screenshot swift-native/iphone-native.png
+      - name: Capture iPad Home
+        run: |
+          IPAD=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin);print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPad")))')
+          xcrun simctl boot "$IPAD" || true
+          xcrun simctl bootstatus "$IPAD" -b
+          xcrun simctl install "$IPAD" swift-native/DerivedData/Build/Products/Debug-iphonesimulator/DuelAtlasSwift.app
+          xcrun simctl launch "$IPAD" com.yugiohtcg --reset-test-state
+          sleep 5
+          xcrun simctl io "$IPAD" screenshot swift-native/ipad-native.png
       - name: Build device ARM64 without distribution signing
         run: |
           xcodebuild -project swift-native/DuelAtlasSwift.xcodeproj -scheme DuelAtlasSwift -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath swift-native/DeviceBuild CODE_SIGNING_ALLOWED=NO build > swift-native/device-build.log 2>&1 || { tail -100 swift-native/device-build.log; exit 1; }
@@ -53,7 +66,7 @@ jobs:
           cd ..
           ditto -c -k --sequesterRsrc --keepParent swift-native/DerivedData/Build/Products/Debug-iphonesimulator/DuelAtlasSwift.app deliverables/DuelAtlas-Swift-Simulator.zip
           zip -qr deliverables/DuelAtlas-Swift-Source.zip swift-native -x 'swift-native/DerivedData/*' 'swift-native/DeviceBuild/*' 'swift-native/TestResults.xcresult/*' 'swift-native/*.log' 'swift-native/*.png'
-          cp swift-native/iphone-native.png deliverables/
+          cp swift-native/*-native.png deliverables/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

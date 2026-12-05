@@ -15,3 +15,5 @@ shutil.copytree(root/'ios/App/App/Assets.xcassets/AppIcon.appiconset',out/'Asset
 (out/'Assets.xcassets/Contents.json').write_text('{"info":{"author":"xcode","version":1}}')
 shutil.copy2(root/'ios/App/App/PrivacyInfo.xcprivacy',out/'PrivacyInfo.xcprivacy')
 print('Native resources prepared:',len(list(out.rglob('*'))))
+
+shutil.copy2(root/"public/audio/atlas-card-room.wav",out/"atlas-card-room.wav")

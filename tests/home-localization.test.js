@@ -4,7 +4,7 @@ import {typeLabel,raceLabel} from '../src/localization.js';
 import {readFileSync} from 'node:fs';
 it('has Portuguese names and effects with provenance for the complete bundled catalog',()=>{
  const catalog=JSON.parse(readFileSync(new URL('../public/data/cards.json',import.meta.url),'utf8'));
- expect(catalog).toHaveLength(14708);
+ expect(catalog).toHaveLength(14710);
  for(const c of catalog){
   expect(c.name_pt?.trim(),c.name).toBeTruthy();
   expect(c.desc_pt?.trim(),c.name).toBeTruthy();

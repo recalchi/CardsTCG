@@ -31,7 +31,7 @@ final class DeckRulesTests: XCTestCase {
         let path = URL.temporaryDirectory.appending(path:UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:path) }
         let store = AtlasStore(storage:path)
-        XCTAssertEqual(store.cards.count,14708)
+        XCTAssertEqual(store.cards.count,14710)
         XCTAssertTrue(store.cards.allSatisfy { !($0.name_pt ?? "").isEmpty && !($0.desc_pt ?? "").isEmpty })
         let ra = try XCTUnwrap(store.map[10000010]); let jinzo = try XCTUnwrap(store.map[77585513])
         store.viewed(ra); store.viewed(jinzo)

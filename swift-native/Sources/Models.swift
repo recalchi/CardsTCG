@@ -8,6 +8,10 @@ struct Card: Codable, Identifiable, Hashable {
     var name_pt: String?
     var desc_pt: String?
     var pt_source: String?
+    var aliases: [String]?
+    var passcode: String?
+    var konami_id: Int?
+    var card_sets: [CardPrinting]?
     var race: String?
     var attribute: String?
     var archetype: String?
@@ -78,3 +82,5 @@ enum DeckRules {
         return ["#created by Duel Atlas Swift", "#main", main, "#extra", extra, "!side", side].joined(separator: "\n")
     }
 }
+
+struct CardPrinting: Codable, Hashable { var set_name: String?; var set_code: String?; var set_rarity: String? }
