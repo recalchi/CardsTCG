@@ -14,6 +14,7 @@ import GoogleSignIn
     var banlist: Banlist?
     var relations: [String: [Int]] = [:]
     var summaries: [String: [String: Summary]] = [:]
+    var recipes: [String: SummonRecipe] = [:]
     var labels: [String: String] = [:]
     private var authListener: AuthStateDidChangeListenerHandle?
     private let storage: URL
@@ -23,7 +24,7 @@ import GoogleSignIn
         if let data = try? Data(contentsOf: self.storage), let saved = try? JSONDecoder().decode(CollectionState.self, from: data) { state = saved }
         do {
             cards = try load("cards"); map = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
-            banlist = try load("banlist"); relations = try load("relations"); summaries = try load("summaries"); labels = try load("labels")
+            banlist = try load("banlist"); relations = try load("relations"); summaries = try load("summaries"); labels = try load("labels"); recipes = try load("recipes")
         } catch { message = "Catálogo indisponível / Catalog unavailable: \(error.localizedDescription)" }
         if FirebaseApp.app() != nil { authListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in Task { @MainActor in self?.user = user } } }
     }

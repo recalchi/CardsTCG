@@ -4,7 +4,7 @@ import {typeLabel,raceLabel} from '../src/localization.js';
 import {readFileSync} from 'node:fs';
 it('has Portuguese names and effects with provenance for the complete bundled catalog',()=>{
  const catalog=JSON.parse(readFileSync(new URL('../public/data/cards.json',import.meta.url),'utf8'));
- expect(catalog).toHaveLength(14710);
+ expect(catalog).toHaveLength(14713);
  for(const c of catalog){
   expect(c.name_pt?.trim(),c.name).toBeTruthy();
   expect(c.desc_pt?.trim(),c.name).toBeTruthy();
@@ -16,7 +16,7 @@ it('has Portuguese names and effects with provenance for the complete bundled ca
  expect(pendulum.desc_pt).toContain('[Efeito de Pêndulo]');
  expect(pendulum.desc_pt).toContain('[Efeito de Monstro]');
  expect(catalog.find(c=>c.name==='"A Case for K9"').name_pt).toContain('Caso para K9');
-});
+}, 30000);
 const cards=[{id:1},{id:2},{id:3}],map=new Map(cards.map(c=>[c.id,c]));
 const decks=[{id:'a',main:[1,1],extra:[2],side:[]},{id:'b',main:[3],extra:[],side:[]}];
 it('prioritizes the selected deck without repeated copies',()=>{

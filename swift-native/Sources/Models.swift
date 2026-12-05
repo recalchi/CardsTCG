@@ -8,6 +8,7 @@ struct Card: Codable, Identifiable, Hashable {
     var name_pt: String?
     var desc_pt: String?
     var pt_source: String?
+    var catalog_only: Bool?
     var aliases: [String]?
     var passcode: String?
     var konami_id: Int?
@@ -19,6 +20,12 @@ struct Card: Codable, Identifiable, Hashable {
     var def: Int?
     var level: Int?
     var linkval: Int?
+    func matches(_ query: String) -> Bool {
+        if query.isEmpty || Int(query) == id { return true }
+        let names = [name,name_pt ?? "",archetype ?? ""]
+        let codes = (card_sets ?? []).compactMap { $0.set_code }
+        return (names + (aliases ?? []) + codes).joined(separator: " ").localizedStandardContains(query)
+    }
     var isExtra: Bool { ["Fusion", "Synchro", "XYZ", "Link"].contains { type.contains($0) } }
     var isModern: Bool { type.contains("Synchro") || type.contains("XYZ") }
     func title(_ language: String) -> String { language == "pt" ? name_pt ?? name : name }
@@ -56,7 +63,7 @@ enum DeckError: LocalizedError {
 }
 enum DeckRules {
     static func add(_ card: Card, to deck: Deck, section: String) throws -> Deck {
-        guard card.type != "Token", card.type != "Skill Card" else { throw DeckError.invalid("Ficha / Habilidade não pertence a este deck. / Token or Skill not supported.") }
+        guard card.catalog_only != true, card.type != "Token", card.type != "Skill Card" else { throw DeckError.invalid("Ficha / Habilidade não pertence a este deck. / Token or Skill not supported.") }
         guard section == "side" || (section == "extra") == card.isExtra else { throw DeckError.invalid("Tipo incompatível com a seção. / Wrong deck section.") }
         guard deck.all.filter({ $0 == card.id }).count < 3 else { throw DeckError.invalid("Máximo de 3 cópias entre Main, Extra e Side. / Maximum 3 copies.") }
         guard deck[section].count < (section == "main" ? 60 : 15) else { throw DeckError.invalid("Limite da seção atingido. / Section is full.") }

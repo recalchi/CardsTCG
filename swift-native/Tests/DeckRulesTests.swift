@@ -27,11 +27,29 @@ final class DeckRulesTests: XCTestCase {
         XCTAssertThrowsError(try DeckRules.parseYDK("#main\n999",cards:[1:normal]))
         XCTAssertThrowsError(try DeckRules.parseYDK("#extra\n1",cards:[1:normal]))
     }
+    @MainActor func testCollectorSearchRecipesAndMusic() async throws {
+        let path = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let store = AtlasStore(storage: path)
+        let soul = try XCTUnwrap(store.map[5758500])
+        XCTAssertTrue(soul.matches("Liberação das Almas"))
+        XCTAssertTrue(soul.matches("05758500"))
+        XCTAssertTrue(soul.matches("MRD-PT058"))
+        XCTAssertEqual(soul.passcode,"05758500")
+        let collector = try XCTUnwrap(store.map[1000005297])
+        XCTAssertThrowsError(try DeckRules.add(collector,to:Deck(),section:"main"))
+        XCTAssertTrue(store.recipes["23995348"]?.materials?.contains(89631139) == true)
+        XCTAssertNotNil(Bundle.main.url(forResource:"atlas-card-room",withExtension:"wav"))
+        let market = MarketStore()
+        market.snapshot.entries["1"] = ["tcgplayer_price":"2","cardmarket_price":"0"]
+        XCTAssertEqual(market.price(1,vendor:vendors[0],currency:"USD"),2)
+        XCTAssertNil(market.price(1,vendor:vendors[1],currency:"EUR"))
+        XCTAssertNil(market.price(1,vendor:vendors[0],currency:"BRL"))
+    }
     @MainActor func testCatalogHomeAndPersistence() async throws {
         let path = URL.temporaryDirectory.appending(path:UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:path) }
         let store = AtlasStore(storage:path)
-        XCTAssertEqual(store.cards.count,14710)
+        XCTAssertEqual(store.cards.count,14713)
         XCTAssertTrue(store.cards.allSatisfy { !($0.name_pt ?? "").isEmpty && !($0.desc_pt ?? "").isEmpty })
         let ra = try XCTUnwrap(store.map[10000010]); let jinzo = try XCTUnwrap(store.map[77585513])
         store.viewed(ra); store.viewed(jinzo)

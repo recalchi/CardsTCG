@@ -1,0 +1,94 @@
+import SwiftUI
+
+struct QuoteSnapshot: Codable { var checkedAt: String; var entries: [String:[String:String]] }
+struct FXRates: Decodable { let date: String; let rates: [String:Double] }
+struct PriceResponse: Decodable { struct Item: Decodable { let id: Int; let card_prices: [[String:String]] }; let data: [Item] }
+struct Vendor: Identifiable { let id: String; let name: String; let currency: String }
+let vendors = [Vendor(id:"tcgplayer_price",name:"TCGplayer",currency:"USD"),Vendor(id:"cardmarket_price",name:"Cardmarket",currency:"EUR"),Vendor(id:"ebay_price",name:"eBay",currency:"USD"),Vendor(id:"amazon_price",name:"Amazon",currency:"USD"),Vendor(id:"coolstuffinc_price",name:"CoolStuffInc",currency:"USD")]
+@MainActor final class MarketStore: ObservableObject {
+    @Published var snapshot = QuoteSnapshot(checkedAt:"",entries:[:])
+    @Published var fx: FXRates?
+    @Published var busy = false
+    @Published var failed = false
+    let cache = URL.cachesDirectory.appending(path:"market-quotes.json")
+    init() {
+        if let url = Bundle.main.url(forResource:"market-snapshot",withExtension:"json"),let data = try? Data(contentsOf:url),let value = try? JSONDecoder().decode(QuoteSnapshot.self,from:data) { snapshot = value }
+        if let data = try? Data(contentsOf:cache),let value = try? JSONDecoder().decode(QuoteSnapshot.self,from:data) { snapshot = value }
+    }
+    func loadFX() async {
+        do {
+            let (data,response) = try await URLSession.shared.data(from:URL(string:"https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL,EUR,GBP,CAD")!)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            fx = try JSONDecoder().decode(FXRates.self,from:data)
+        } catch { }
+    }
+    func refresh(_ ids: [Int]) async {
+        guard !busy else { return }; busy = true; failed = false; defer { busy = false }
+        do {
+            let unique = Array(Set(ids.filter { $0 < 1000000000 })).sorted()
+            for start in stride(from:0,to:unique.count,by:20) {
+                let query = unique[start..<min(start+20,unique.count)].map { String($0) }.joined(separator:",")
+                let (data,response) = try await URLSession.shared.data(from:URL(string:"https://db.ygoprodeck.com/api/v7/cardinfo.php?id="+query)!)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                for card in try JSONDecoder().decode(PriceResponse.self,from:data).data { snapshot.entries[String(card.id)] = card.card_prices.first ?? [:] }
+                try await Task.sleep(for:.milliseconds(550))
+            }
+            snapshot.checkedAt = ISO8601DateFormatter().string(from:Date())
+            try JSONEncoder().encode(snapshot).write(to:cache,options:.atomic)
+            await loadFX()
+        } catch { failed = true }
+    }
+    func price(_ id: Int, vendor: Vendor, currency: String) -> Double? {
+        guard let raw = snapshot.entries[String(id)]?[vendor.id],let n = Double(raw),n.isFinite,n > 0 else { return nil }
+        if vendor.currency == currency { return n }
+        var rates = fx?.rates ?? [:]; rates["USD"] = 1
+        guard let from = rates[vendor.currency],let to = rates[currency],from > 0,to > 0 else { return nil }
+        return n/from*to
+    }
+}
+struct MarketView: View {
+    @EnvironmentObject var store: AtlasStore
+    @StateObject private var market = MarketStore()
+    let ids: [Int]
+    var card: Card? = nil
+    @State private var currency = "BRL"
+    @State private var source = "tcgplayer_price"
+    @State private var edition = ""
+    func link(_ base: String) -> URL {
+        var components = URLComponents(string:base)!
+        let key = base.contains("cardmarket") ? "searchString" : base.contains("ebay") ? "_nkw" : base.contains("ligayugioh") ? "card" : "q"
+        components.queryItems = (components.queryItems ?? []) + [URLQueryItem(name:key,value:(card?.name ?? "") + " " + edition)]
+        return components.url!
+    }
+    var body: some View {
+        VStack(alignment: .leading,spacing: 12) {
+            Text(card == nil ? store.t("Custo estimado do deck", "Estimated deck cost") : store.t("Identificação e mercado", "Identification and market")).font(.headline)
+            if let card {
+                Text("ID / Passcode: \(card.passcode ?? String(card.id))").textSelection(.enabled)
+                if let cid = card.konami_id { Link("Konami #\(cid)",destination:URL(string:"https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=\(cid)&request_locale=\(store.state.language)")!) }
+                Picker(store.t("Edição para pesquisar", "Printing to research"),selection:$edition) {
+                    Text(store.t("Qualquer edição", "Any printing")).tag("")
+                    ForEach(Array(Set((card.card_sets ?? []).compactMap { $0.set_code })).sorted(),id: \.self) { Text($0).tag($0) }
+                }
+            }
+            Picker(store.t("Moeda", "Currency"),selection:$currency) { ForEach(["BRL","USD","EUR","GBP","CAD"],id: \.self) { Text($0).tag($0) } }
+            if card == nil { Picker(store.t("Fonte", "Source"),selection:$source) { ForEach(vendors) { Text($0.name).tag($0.id) } } }
+            ForEach(vendors.filter { card != nil || $0.id == source }) { vendor in
+                let values = ids.compactMap { market.price($0,vendor:vendor,currency:currency) }
+                HStack { Text(vendor.name); Spacer(); Text(values.isEmpty ? "—" : values.reduce(0,+).formatted(.currency(code:currency))).bold() }
+                if card == nil { Text("\(values.count)/\(ids.count) " + store.t("cópias com preço; total parcial se faltarem valores.", "copies priced; partial total when values are missing.")).font(.caption) }
+            }
+            Button(store.t("Atualizar referências", "Refresh references")) { Task { await market.refresh(ids) } }.disabled(market.busy || ids.isEmpty)
+            if market.busy { ProgressView() }
+            if market.failed { Text(store.t("Falha na consulta; mantida a referência anterior.", "Refresh failed; previous reference retained.")).foregroundStyle(.orange) }
+            Text(store.t("Referências via YGOPRODeck; não são preços oficiais Konami nem ofertas da edição escolhida. Frete, impostos, idioma e condição não incluídos. Zero = indisponível.", "References via YGOPRODeck; not official Konami prices or selected-printing offers. Shipping, taxes, language and condition excluded. Zero = unavailable.")).font(.caption).foregroundStyle(.secondary)
+            Text(store.t("Consulta", "Retrieved") + ": " + market.snapshot.checkedAt + " · FX: " + (market.fx?.date ?? "—")).font(.caption2)
+            if card != nil {
+                Link("LigaYuGiOh · Brasil",destination:link("https://www.ligayugioh.com.br/?view=cards/card"))
+                Link("TCGplayer",destination:link("https://www.tcgplayer.com/search/yugioh/product"))
+                Link("Cardmarket",destination:link("https://www.cardmarket.com/en/YuGiOh/Products/Search"))
+                Link("eBay",destination:link("https://www.ebay.com/sch/i.html"))
+            }
+        }.task { await market.loadFX() }.onChange(of:card?.id) { _,_ in edition = "" }
+    }
+}

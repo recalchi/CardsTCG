@@ -70,7 +70,7 @@ struct CatalogView: View {
     @State private var limit = 120
     var filtered: [Card] {
         store.cards.filter { card in
-            (query.isEmpty || Int(query) == card.id || (card.name + " " + (card.name_pt ?? "") + " " + (card.archetype ?? "") + " " + (card.aliases ?? []).joined(separator: " ") + " " + (card.card_sets ?? []).compactMap { $0.set_code }.joined(separator: " ")).localizedStandardContains(query)) &&
+            card.matches(query) &&
             (category.isEmpty || card.type.contains(category)) && (modern || !restriction.isEmpty || !card.isModern) &&
             (!onlyFavorites || store.state.favorites.contains(card.id)) && (restriction.isEmpty || store.restriction(card.id) == restriction)
         }
@@ -97,6 +97,7 @@ struct CatalogView: View {
                         ForEach(["Forbidden","Limited","Semi-Limited"],id: \.self) { Text(store.label($0)).tag($0) }
                     }
                 }
+                NavigationLink(store.t("Lista de desejo e compras", "Wishlist and shopping")) { WishlistView() }
                 Text("\(filtered.count) " + store.t("cartas encontradas", "cards found")).font(.caption).foregroundStyle(.secondary)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(),spacing: 8),count: store.state.density), spacing: 16) {
                     ForEach(Array(filtered.prefix(limit))) { card in
@@ -152,6 +153,9 @@ struct CardDetails: View {
                     if !store.state.decks.isEmpty { Picker("Deck", selection: $store.state.activeID) { ForEach(store.state.decks) { Text($0.name).tag($0.id) } } }
                     Picker(store.t("Destino", "Destination"), selection: $section) { Text("Auto").tag("auto"); Text("Main").tag("main"); Text("Extra").tag("extra"); Text("Side").tag("side") }.pickerStyle(.segmented)
                     Button(store.t("Adicionar", "Add")) { store.add(card, section: section) }.buttonStyle(.borderedProminent).foregroundStyle(.black)
+                    if card.catalog_only == true { Text(store.t("Carta de coleção: não pode ser usada em duelos oficiais. ID interno; arte indisponível.", "Collector card: cannot be used in official Duels. Internal ID; artwork unavailable.")).foregroundStyle(.orange) }
+                    MarketView(ids: [card.id],card: card)
+                    RecipeView(card: card) { related in card = related; store.viewed(related) }
                     Text(store.t("Cartas relacionadas", "Related cards")).font(.headline)
                     Text(store.t("Ligações por nomes citados no texto, nos dois sentidos.", "Links from names mentioned in either card's text.")).font(.caption).foregroundStyle(.secondary)
                     ForEach((store.relations[String(card.id)] ?? []).compactMap { store.map[$0] }) { related in Button(related.title(store.state.language) + " ↗") { card = related; store.viewed(related) } }
@@ -208,6 +212,7 @@ struct DeckEditor: View {
                     if let url = URL(string: store.banlist?.source ?? "") { Link(store.banlist?.title ?? "Konami",destination: url) }
                 }
                 ExportFileButton(text: DeckRules.ydk(deck), filename: "DuelAtlas.ydk")
+                MarketView(ids: deck.all)
                 ExportFileButton(text: String(data: (try? JSONEncoder().encode(deck)) ?? Data(), encoding: .utf8) ?? "", filename: "DuelAtlas.json")
                 Button(store.t("Duplicar", "Duplicate")) { var copy = deck; copy.id = UUID().uuidString; copy.name += " (2)"; store.state.decks.append(copy) }
                 if store.user != nil { Button(store.t("Salvar na nuvem", "Save to cloud")) { store.state.activeID = deckID; store.saveCloud() }.disabled(store.busy) }

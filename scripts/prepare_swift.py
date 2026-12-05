@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil,json,re
 root=Path(__file__).resolve().parents[1]
 out=root/'swift-native/Resources';out.mkdir(parents=True,exist_ok=True)
-for name in ['cards','banlist','relations','summaries']:
+for name in ['cards','banlist','relations','summaries','recipes','market-snapshot']:
  shutil.copy2(root/f'public/data/{name}.json',out/f'{name}.json')
 for path in (root/'public/cards').glob('*.jpg'):shutil.copy2(path,out/path.name)
 shutil.copy2(root/'public/card-back.jpg',out/'card-back.jpg')
