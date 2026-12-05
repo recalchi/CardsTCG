@@ -15,11 +15,22 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.2.0 — versão de teste (25 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.2.0-preview/DuelAtlas-1.2.0-debug.apk)
+[**Baixar APK Android 1.3.0 — versão de teste (35 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.3.0-preview/DuelAtlas-1.3.0-debug.apk)
 
 </div>
 
 ![Catálogo do Duel Atlas](docs/screenshots/atlas-desktop.png)
+
+## Atualização 1.3 / Swift 2.0
+
+- **Música nas cartas:** Password por padrão, três trilhas alternativas de Forbidden Memories (remasters fornecidos pelo usuário, Zombie Kabuto), trilha original e toque curto independente. Volume, seleção e silêncio persistem; fecha a carta, para a música.
+- **14.713 registros:** cobertura das 12.362 entradas do índice TCG oficial em português consultado em 05/12/2026. Inclui três cards de coleção indisponíveis para duelos oficiais, identificados separadamente e sem arte nesta versão. Não é certificação de todas as edições regionais ou de Rush Duel.
+- **Busca de colecionador:** nome popular “Liberação das Almas” encontra **Libertar Almas / Soul Release**; pesquisa por senha com zero inicial e código de edição. IDs internos não são senhas impressas.
+- **Lista de desejo:** copie ou compartilhe um pedido de orçamento com quantidade, edição, idioma e condição. Nenhuma compra ou mensagem é enviada automaticamente.
+- **Mercado:** referências TCGplayer, Cardmarket, eBay, Amazon e CoolStuffInc via YGOPRODeck; pesquisa também na LigaYuGiOh. Conversão indicativa BRL/USD/EUR/GBP/CAD via Frankfurter. Preços não são oficiais Konami, garantidos ou específicos da impressão selecionada. Custo do deck conta cópias Main/Extra/Side e informa valores ausentes.
+- **Relações ilustradas:** materiais nomeados, magia de Ritual e resultado. Polimerização é exemplo, não requisito universal para Fusão.
+
+[Documentação da API de cartas e preços](https://app.ygoprodeck.com/api-guide/) · [Câmbio](https://frankfurter.dev/) · [Auditoria do catálogo](public/data/catalog-audit.json)
 
 ## Atualização 1.2
 

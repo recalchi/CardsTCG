@@ -6,7 +6,7 @@ export const normalize = (s) =>
 export const isExtra = (c) => /Fusion|Synchro|XYZ|Link/.test(c.type);
 export const deckCount = (d) => d.main.length + d.extra.length + d.side.length;
 export function addCard(deck, card, section = "auto") {
-  if (/Token|Skill/.test(card.type)) throw Error("notDeckCard");
+  if (card.catalog_only || /Token|Skill/.test(card.type)) throw Error("notDeckCard");
   const target =
     section === "auto" ? (isExtra(card) ? "extra" : "main") : section;
   if (!["main", "extra", "side"].includes(target)) throw Error("wrongSection");
@@ -37,7 +37,7 @@ export function validateDeck(deck, map) {
   if (new Set(ids.filter((id) => ids.filter((i) => i === id).length > 3)).size)
     issues.push("maxCopies");
   if (ids.some((id) => !map.has(id))) issues.push("unknownCard");
-  if (ids.some((id) => /Token|Skill/.test(map.get(id)?.type || "")))
+  if (ids.some((id) => map.get(id)?.catalog_only || /Token|Skill/.test(map.get(id)?.type || "")))
     issues.push("notDeckCard");
   if (
     deck.main.some((id) => map.has(id) && isExtra(map.get(id))) ||
@@ -123,9 +123,9 @@ export function filterCards(
     (c) =>
       (!q ||
         (/^\d+$/.test(q)
-          ? String(c.id) === q
+          ? String(c.id) === String(Number(q))
           : normalize(
-              [c.name, c.name_pt, c.id, c.archetype].join(" "),
+              [c.name, c.name_pt, c.id, c.archetype, ...(c.aliases||[]), ...(c.card_sets||[]).map(s=>s.set_code)].join(" "),
             ).includes(q))) &&
       (!category || c.type.includes(category)) &&
       (!race || c.race === race) &&

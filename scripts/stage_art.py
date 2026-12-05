@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 cards=json.loads((ROOT/'public/data/cards.json').read_text(encoding='utf8'))
+cards=[c for c in cards if not c.get('catalog_only')]
 source=ROOT/'.catalog-cache/art'
 missing=[c['id'] for c in cards if not (source/f"{c['id']}.webp").exists()]
 if missing:raise SystemExit(f'Missing {len(missing)} art files; finish scripts/cache_art.py first.')

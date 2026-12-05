@@ -47,3 +47,9 @@ Exporte JSON ou YDK no app anterior e importe em Meus decks. A coleção Swift �
 O workflow `Native Swift iOS` gera o projeto, roda testes unitários e UI no simulador, captura a Home e compila também para dispositivo ARM64. Ele empacota um IPA sem assinatura, sem usar certificados ou gerar cobranças de assinatura Apple. O repositório é público.
 
 Login Google interativo, assinatura com AltStore e execução em iPhone físico precisam de teste no aparelho. Traduções automáticas complementares são sinalizadas; não são textos oficiais. O guia e avisos de deck não substituem as regras e listas oficiais do formato.
+
+## Recursos da atualização
+
+Lista de desejo com cópia/compartilhamento, quantidades, códigos de impressão, idioma e condição; estimativas de mercado e custo do deck; diagramas de Fusão/Ritual; cinco trilhas selecionáveis e som de toque independente. Os quatro remasters fornecidos pelo usuário não estão cobertos pela licença do código. Consulte `public/audio/README.txt`.
+
+A base contém 14.713 registros; três cards de coleção têm ID interno, sem arte e não podem ser adicionados aos decks. Pesquisa por “Liberação das Almas”, senha e código de edição disponível.

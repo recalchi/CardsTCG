@@ -1,3 +1,6 @@
+import {cardSound} from "./card-sound";
+import CardMusic from "./CardMusic";
+import {PricePanel,DeckCostPanel,WishlistPanel,RelationDiagram} from "./Shopping";
 import React, {
   useState,
   useEffect,
@@ -140,7 +143,7 @@ const text = {
     deckAdded: "Carta adicionada",
     maxCopies: "Limite de 3 cópias entre Main, Extra e Side.",
     wrongSection: "Essa carta não pertence a esta seção.",
-    notDeckCard: "Token/Skill não entra no Main, Extra ou Side TCG.",
+    notDeckCard: "Fichas, Skills e cartas exclusivas de coleção não entram nos decks.",
     sectionFull: "Esta seção atingiu o limite de cartas.",
     mainSize: "O Main Deck precisa ter de 40 a 60 cartas.",
     reserveSize: "Extra e Side devem ter até 15 cartas cada.",
@@ -265,7 +268,7 @@ const text = {
     deckAdded: "Card added",
     maxCopies: "Maximum 3 copies across Main, Extra and Side.",
     wrongSection: "This card does not belong in this section.",
-    notDeckCard: "Token/Skill cannot be added to TCG Main, Extra or Side.",
+    notDeckCard: "Tokens, Skills and collector-only cards cannot be added to decks.",
     sectionFull: "This section has reached its card limit.",
     mainSize: "The Main Deck must contain 40–60 cards.",
     reserveSize: "Extra and Side may each contain up to 15 cards.",
@@ -426,7 +429,7 @@ function App() {
     importRef = useRef(null),
     toastTimer = useRef(null);
   const t = (k) => text[lang][k] || k;
-  const setSelected = c => { setSelectedCard(c); if(c) setRecent(history=>rememberCard(history,c.id)); };
+  const setSelected = c => { if(c)cardSound(); setSelectedCard(c); if(c) setRecent(history=>rememberCard(history,c.id)); };
   const pinHero = slot => {
     setPinned(previous=>{const next=[...previous];next[slot]=next[slot]===selected.id?null:selected.id;return next;});
     setHeroMode('custom');
@@ -448,6 +451,8 @@ function App() {
         "banlist",
         "relations",
         "catalog-meta",
+        "recipes",
+        "catalog-audit",
       ].map((n) =>
         fetch(`/data/${n}.json`, { signal: controller.signal }).then((r) => {
           if (!r.ok) throw Error();
@@ -455,7 +460,7 @@ function App() {
         }),
       ),
     )
-      .then(([cards, images, summaries, banlist, relations, meta]) => {
+      .then(([cards, images, summaries, banlist, relations, meta, recipes, audit]) => {
         let saved;
         try {
           saved = JSON.parse(localStorage.getItem(STORAGE) || "null");
@@ -482,7 +487,7 @@ function App() {
           map,
           banlist,
           relations,
-          meta,
+          meta, recipes, audit,
         });
         setDecks(restored);
         setActiveId(restored.some(d=>d.id===saved?.activeId)?saved.activeId:restored[0]?.id || "draft");
@@ -934,6 +939,7 @@ function App() {
                   </div>
                 </div>
               </section>
+              <p className="muted small catalog-scope">{lang==="pt"?"Catálogo TCG/OCG; não inclui Rush Duel. Novidades podem usar IDs provisórios.":"TCG/OCG catalog; excludes Rush Duel. New releases may use provisional IDs."} {payload.audit && `${payload.audit.matched}/${payload.audit.officialCount} ${lang==="pt"?"IDs do índice oficial PT conferidos":"official PT index IDs matched"}`}</p>
               <div className="home-preferences">
                 <label>{lang==='pt'?'Cartas flutuantes da Home':'Floating Home cards'} <select aria-label="Home cards" value={heroMode} onChange={e=>setHeroMode(e.target.value)}>
                   <option value="auto">{lang==='pt'?'Meu deck → últimas vistas':'My deck → recently viewed'}</option>
@@ -942,6 +948,7 @@ function App() {
                 </select></label>
                 <small>{lang==='pt'?'Abra uma carta e use Destaque 1 ou 2 para fixar sua escolha.':'Open a card and use Highlight 1 or 2 to pin your choice.'}</small>
               </div>
+              {scope === "favorites" && <WishlistPanel cards={favorites.map(id=>payload.map.get(id)).filter(Boolean)} lang={lang}/>}
               <div className="section-heading">
                 <div>
                   <div className="eyebrow">{lang==='pt'?'EXPLORAR CARTAS':'CARD EXPLORER'}</div>
@@ -1438,6 +1445,7 @@ function App() {
                     </div>
                   </section>
                   <aside className="deck-analysis">
+                    <DeckCostPanel deck={deck} lang={lang}/>
                     <div className="panel">
                       <div className="eyebrow">{lang==='pt'?'VISÃO DO DECK':'DECK OVERVIEW'}</div>
                       <h2>
@@ -1729,7 +1737,7 @@ function App() {
               </button>
             </div>
           </div>
-          <div className="detail-layout">
+          <CardMusic lang={lang}/><div className="detail-layout">
             <div className="detail-art">
               <div className="detail-orbit" />
               {three ? (
@@ -1850,7 +1858,10 @@ function App() {
                 {lang==='pt' && <p className="muted small">{selected.pt_source==='konami'?'Texto em português da base oficial Konami.':selected.pt_source==='machine'?'Tradução automática complementar para consulta; não é texto oficial. Confira o original em inglês.':selected.pt_source==='editorial'?'Tradução editorial complementar; não é texto oficial.':'Texto em português da base YGOPRODeck.'} {lang==='pt'?'A imagem preserva a impressão original em inglês.':''}</p>}
                 <div className="home-pin-actions">{[0,1].map(slot=><button key={slot} aria-pressed={pinned[slot]===selected.id} onClick={()=>pinHero(slot)}>{pinned[slot]===selected.id?'✓ ':''}{lang==='pt'?'Destaque':'Highlight'} {slot+1}</button>)}</div>
               </div>
+              {selected.catalog_only && <p className="issue">{lang === "pt" ? "Carta de coleção: não pode ser usada em duelos oficiais. ID interno, sem senha impressa confirmada. Arte indisponível nesta versão." : "Collector card: cannot be used in official Duels. Internal ID, no confirmed printed passcode. Artwork unavailable in this version."}</p>}
+              <PricePanel card={selected} lang={lang}/>
               <section className="related-panel">
+                <RelationDiagram card={selected} recipes={payload.recipes} map={payload.map} images={payload.images} lang={lang} onSelect={setSelected} artUrl={artUrl}/>
                 <h3>
                   {lang === "pt" ? "Cartas relacionadas" : "Related cards"}
                 </h3>
@@ -1859,14 +1870,14 @@ function App() {
                     ? "Ligações por nome citado no texto, nos dois sentidos. Não representam todas as combinações possíveis."
                     : "Links from exact names mentioned in either card text. Not every possible combination."}
                 </p>
-                <div className="related-links">
+                <div className="related-links related-illustrated">
                   {relatedCards(
                     selected.id,
                     payload.relations,
                     payload.map,
                   ).map((c) => (
                     <button key={c.id} onClick={() => setSelected(c)}>
-                      {name(c)} ↗
+                      <img src={artUrl(c.id,payload.images)} alt="" loading="lazy" onError={e=>{e.currentTarget.src="/card-back.jpg";e.currentTarget.onerror=null;}}/><span>{name(c)} ↗</span>
                     </button>
                   ))}
                 </div>
