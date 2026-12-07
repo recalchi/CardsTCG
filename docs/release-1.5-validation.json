@@ -1,0 +1,14 @@
+{
+  "version": "1.5.0",
+  "versionCode": 6,
+  "applicationId": "com.yugiohtcg",
+  "minimumAndroidSdk": 24,
+  "catalogCount": 14713,
+  "catalogMatchesSource": true,
+  "epicOneQuoteFlowPackaged": true,
+  "tcgReleaseOrderingPackaged": true,
+  "signatureSchemeV2": true,
+  "physicalDeviceTested": false,
+  "sizeBytes": 35367335,
+  "sha256": "b8d92e8df4bcdea7559ffdb2e2b32d3ea11ad04cb43adafd705e9f6289139512"
+}

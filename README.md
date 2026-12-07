@@ -15,11 +15,18 @@ Um espaço para explorar cartas, entender efeitos e preparar decks — inspirado
 
 [**Abrir aplicativo**](https://tcg-yugioh.web.app) · [Recursos](#recursos) · [Rodar localmente](#rodar-localmente) · [Firebase](#firebase) · [Validação](#validação) · [English](#english)
 
-[**Baixar APK Android 1.4.0 — versão de teste (35 MB)**](https://github.com/recalchi/CardsTCG/releases/download/v1.4.0-preview/DuelAtlas-1.4.0-debug.apk)
+[**Baixar APK Android 1.5.0 — versão de teste**](https://github.com/recalchi/CardsTCG/releases/download/v1.5.0-preview/DuelAtlas-1.5.0-debug.apk)
 
 </div>
 
 ![Catálogo do Duel Atlas](docs/screenshots/atlas-desktop.png)
+
+## Atualização 1.5 — Android
+
+- APK Android reconstruído a partir do catálogo e dos recursos atuais do Duel Atlas, incluindo orçamento EpicOne, links de pesquisa de preços e ordenação por número ou primeiro lançamento TCG.
+- Mantém o mesmo certificado debug da versão 1.4 para permitir atualização direta sobre ela.
+- Catálogo local de 14.713 registros. O catálogo é uma compilação TCG/OCG e não uma certificação de completude oficial da Konami.
+- APK de teste assinado com chave debug, não é pacote de publicação Play Store. Não houve teste em aparelho físico nesta build.
 
 ## Atualização 1.4 — interface compacta
 
